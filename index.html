@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dean's Movie Flavor Profile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, precise, a little awed: a linguist's translation session.
+   IDEA: the page is the glass wall in the shell: every rated film written as one heptapod logogram.
+   PICTURE: the every-film logogram, then the rating curve and a ledger of trusted voices with every film as a drop of ink.
+   COLOUR and TYPE: fog ground, ink, one muted teal; Jost light for titles, Inter for text.
+   LAYOUT: title and update bar, glyph, numbers + curve, leanings | decades, trusted voices, source line. */
+:root{color-scheme:light;--bg:#E6E6E1;--ink:#17181A;--mut:#55585B;--track:#D3D4CF;--line:#B9BBB6;--panel:#EFEFEB;--teal:#3F6B73;--haze:#FFFFFF;--neutral:rgba(23,24,26,.07);--guide:#8E9090}
+:root[data-theme]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Jost,Inter,sans-serif;font-weight:300}
+.wrap{max-width:1200px;margin:0 auto;padding:clamp(28px,5vw,64px) clamp(16px,4vw,56px) 40px;display:flex;flex-direction:column;gap:clamp(36px,5vw,56px)}
+header{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.eyebrow{font-size:13px;color:var(--mut)}
+h1{margin:0;font-size:clamp(40px,7vw,72px);line-height:1.02;text-wrap:balance}
+.sub{margin:0;font-size:18px;color:var(--mut);max-width:60ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center;margin-top:10px}
+.btn{font:500 15px Inter,sans-serif;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.btn:hover{background:var(--teal);border-color:var(--teal)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:focus-visible,.dot:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+.meta{font-size:14px;color:var(--mut)}
+.msg{margin:0;font-size:15px;max-width:70ch}.msg:empty{display:none}.msg.ok{color:var(--teal)}.msg.bad{color:#9B3B22}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;max-width:760px;margin:6px auto 0;text-align:left;display:flex;flex-direction:column;gap:12px}
+.panel[hidden]{display:none}
+.panel ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.panel a{color:var(--ink);text-decoration-color:var(--teal);text-underline-offset:3px;font-weight:500}
+kbd{font:13px Inter,sans-serif;border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--bg)}
+.drop{border:1px dashed var(--line);border-radius:12px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.drop.over{border-color:var(--teal);background:var(--neutral)}
+.drop textarea{flex:1 1 260px;min-height:44px;font:16px Inter,sans-serif;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.glass{background:radial-gradient(ellipse 62% 58% at 50% 50%,#FCFCFA 0%,#F3F3F0 42%,rgba(230,230,225,0) 100%);padding:clamp(8px,2vw,24px) 0}
+.lfig{position:relative;width:min(100%,860px);aspect-ratio:1/1;margin:0 auto}
+.lfig>svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+.lgmiss{text-align:center;font-size:14px;color:var(--mut);margin:4px 0 0}.lgmiss:empty{display:none}
+#g1 .lab{font-family:Jost,sans-serif;font-weight:400;fill:var(--ink);cursor:pointer}
+#g1 .lab .cnt{fill:var(--mut);font-family:Inter,sans-serif;font-weight:400}
+#g1 .lab.on{fill:var(--teal)}#g1 .lab:focus{outline:none}#g1 .lab:focus-visible{outline:2px solid var(--teal)}
+#g1 .guide{fill:none;stroke:var(--guide);stroke-width:1;vector-effect:non-scaling-stroke}
+#g1 .gk{transition:opacity .3s ease}#g1.dim .gk{opacity:.13}#g1.dim .gk.on{opacity:1}
+#g1 .pick{fill:none;stroke:var(--teal);stroke-width:2;vector-effect:non-scaling-stroke}
+h2{margin:0 0 18px;font-size:clamp(28px,3.4vw,34px);line-height:1.1}
+.note{margin:0 0 18px;color:var(--mut);font-size:15px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,4vw,56px);align-items:start}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 20px}
+.kpi{border-top:1px solid var(--line);padding-top:10px}
+.kpi .num{display:block;font-size:clamp(40px,5vw,56px);line-height:1;font-variant-numeric:tabular-nums}
+.kpi span:last-child{font-size:14px;color:var(--mut)}
+.curve{position:relative;padding-top:26px}
+.cols{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;height:210px;align-items:end;position:relative}
+.nz{position:absolute;top:-26px;bottom:-30px;left:calc(40% + 1px);width:calc(20% - 4px);background:var(--neutral);border-radius:10px;pointer-events:none}
+.nz b{position:absolute;top:6px;left:0;right:0;text-align:center;font:500 12px Inter,sans-serif;color:var(--mut)}
+.col{display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative}
+.col i{display:block;background:var(--ink);border-radius:4px 4px 1px 1px;min-height:2px}
+.col.hi i{background:var(--teal)}
+.col span{font-size:13px;text-align:center;color:var(--mut);font-variant-numeric:tabular-nums;padding-bottom:4px}
+.axis{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;border-top:1.5px solid var(--ink);margin-top:0;padding-top:6px;font-size:13px;color:var(--mut);text-align:center}
+.lean{display:flex;flex-direction:column;gap:20px}
+.lr{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) minmax(0,9em);gap:12px;align-items:center;font-size:15px}
+.lr span:first-child{text-align:right}.lr span:last-child{color:var(--mut)}
+.ln{position:relative;height:20px}.ln::before{content:"";position:absolute;left:0;right:0;top:9px;height:2px;background:var(--ink)}
+.ln i{position:absolute;top:1px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--ink)}
+@media(max-width:520px){.lr{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:4px}.lr .ln{grid-column:1/-1;grid-row:2}.lr span:first-child{text-align:left}.lr span:last-child{text-align:right}}
+.dfig{width:100%;min-height:240px}
+.tv{display:flex;flex-direction:column}
+.tvt{margin:26px 0 8px;font:500 18px Jost,Inter,sans-serif}
+.tvh,.tvr{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 4.5em;gap:16px;align-items:center}
+.tvh{font-size:13px;color:var(--mut);padding-bottom:6px;border-bottom:1px solid var(--line)}
+.tvh .sc{position:relative;height:18px}.tvh .sc em{position:absolute;font-style:normal;transform:translateX(-50%)}
+.tvr{padding:10px 0;border-bottom:1px solid var(--line)}
+.tvr .nm{font-size:16px}.tvr .tag{display:block;font-size:12px;color:var(--mut);margin-top:1px}#tv-all[hidden],.tv[hidden]{display:none}.tvr .nm small{color:var(--mut);font-size:14px}
+.tk{position:relative;height:34px}
+.tk::before,.tk .bar{content:"";position:absolute;left:0;top:50%;height:14px;margin-top:-7px;border-radius:7px}
+.tk::before{right:0;background:var(--track)}.tk .bar{background:var(--ink)}
+.cz{position:absolute;top:0;bottom:0}
+.dot{all:unset;position:absolute;top:50%;width:14px;height:14px;margin-left:-7px;cursor:default;border-radius:50%}
+.dot::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--ink)}
+.dot.on::after{background:var(--bg)}.dot.five::after{background:var(--teal)}
+.tvr .v{text-align:right;font:400 22px Jost,sans-serif;font-variant-numeric:tabular-nums}
+@media(max-width:640px){.tvh,.tvr{grid-template-columns:minmax(0,1fr) 4em;row-gap:6px}.tvh span:first-child,.tvh span:last-child{display:none}.tvh .sc{grid-column:1/-1}.tvr .tk{grid-column:1/-1;grid-row:2}}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:14px;font-size:14px;color:var(--mut)}
+.legend b{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--ink);vertical-align:-1px;margin-right:6px}
+.legend b.d{width:5px;height:5px;vertical-align:2px}.legend b.t{background:var(--teal)}.legend b.a{width:26px;height:10px;border-radius:5px;background:var(--ink);vertical-align:0}
+.tip{position:fixed;z-index:9;pointer-events:none;white-space:pre-line;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:7px 10px;border-radius:8px;max-width:240px}
+.tip[hidden]{display:none}
+#fdet>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;min-height:44px;border-top:1px solid var(--line);padding-top:14px}
+#fdet>summary::-webkit-details-marker{display:none}
+#fdet>summary::after{content:"+";margin-left:auto;font:300 28px Jost,sans-serif;color:var(--mut)}#fdet[open]>summary::after{content:"–"}
+#fdet>summary:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+.fh2{font:300 clamp(28px,3.4vw,34px)/1.1 Jost,Inter,sans-serif}.flab{font-size:15px;color:var(--mut)}
+#fclear{margin:14px 0 4px}
+.flist{display:flex;flex-direction:column;margin-top:8px}
+.fr{padding:14px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}
+.fr .ft{font-size:17px;font-weight:500}.fr .ft small{font-weight:400;color:var(--mut);font-size:14px;margin-left:6px}
+.fr .fs{color:var(--ink);white-space:nowrap;letter-spacing:1px}
+.rv{grid-column:1/-1;margin-top:4px}.rv .rd{font-size:13px;color:var(--mut)}
+.rv p{margin:2px 0 0;font-size:15px;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;max-width:75ch}
+.rv.open p{display:block;-webkit-line-clamp:unset}
+[data-f]{cursor:pointer}.col.sel i{outline:2px solid var(--ink);outline-offset:2px}.tvr.sel{background:var(--neutral)}circle.sel{stroke:var(--teal)!important;stroke-width:4!important}.kpi[data-f]:hover .num,.kpi.sel .num{color:var(--teal)}
+[data-f]:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+footer{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-size:13px;color:var(--mut)}
+@media(prefers-reduced-motion:no-preference){.col i{transition:height .5s ease}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="eyebrow">Translation session · Subject: Dean</div>
+<h1>Dean's taste, in ink</h1>
+<div class="bar">
+<button class="btn" id="upd" type="button" aria-expanded="false" aria-controls="panel">Update from Letterboxd</button>
+<span class="meta">Ratings through <span id="thru">—</span><span id="saved"></span></span>
+</div>
+<p class="msg" id="msg" aria-live="polite"></p>
+<section class="panel" id="panel" hidden aria-label="Update from Letterboxd">
+<ol>
+<li><a href="https://letterboxd.com/absolutedeanius/rss/" target="_blank" rel="noopener" id="feedlink">Open your Letterboxd feed</a> (opens in a new tab).</li>
+<li>On that page, select everything and copy: <kbd>⌘A</kbd> <kbd>⌘C</kbd> (or <kbd>Ctrl A</kbd> <kbd>Ctrl C</kbd>).</li>
+<li>Come back here and press <kbd>⌘V</kbd> anywhere on this page. Everything updates and saves by itself.</li>
+</ol>
+<div class="drop" id="drop">
+<textarea id="paste" rows="1" placeholder="Or paste into this box on a phone" aria-label="Paste your Letterboxd feed"></textarea>
+<label class="btn ghost file">Open a saved feed file<input type="file" id="file" accept=".xml,.rss,.txt,text/xml,application/xml"></label>
+</div>
+<button class="btn ghost" id="close" type="button" style="align-self:flex-start">Close</button>
+</section>
+</header>
+
+<div class="glass" id="logogram">
+<div class="lfig" id="f1"><svg id="g1" viewBox="-500 -500 1000 1000" role="img" aria-label="Logogram of every rated film in ten genres."></svg></div>
+<p class="lgmiss" id="lgmiss"></p>
+</div>
+
+<section class="two" id="numbers">
+<div>
+<h2>By the numbers</h2>
+<div class="kpis">
+<div class="kpi" data-f="all:" tabindex="0" role="button"><span class="num" id="k-films">—</span><span>Films rated</span></div>
+<div class="kpi"><span class="num" id="k-avg">—</span><span>Average rating</span></div>
+<div class="kpi" data-f="rating:5" tabindex="0" role="button"><span class="num" id="k-five">—</span><span>Five-star films</span></div>
+<div class="kpi"><span class="num" id="k-rev">—</span><span>Reviews written</span></div>
+</div>
+</div>
+<div>
+<h2 style="margin-bottom:4px">The rating curve</h2>
+<p class="meta" style="margin:0 0 18px">Each film counted once, at its latest rating</p>
+<div class="curve">
+<div class="cols" id="cols" role="img" aria-label="Number of films at each star rating"></div>
+<div class="axis" aria-hidden="true"><span>½</span><span>1</span><span>1½</span><span>2</span><span>2½</span><span>3</span><span>3½</span><span>4</span><span>4½</span><span>5★</span></div>
+</div>
+</div>
+</section>
+
+<section class="two">
+<div>
+<h2>Where he leans</h2>
+<div class="lean">
+<div class="lr"><span>Sincere</span><span class="ln"><i style="left:8%"></i></span><span>Ironic</span></div>
+<div class="lr"><span>Violence that costs</span><span class="ln"><i style="left:6%"></i></span><span>Violence as cool</span></div>
+<div class="lr"><span>Story keeps its rules</span><span class="ln"><i style="left:15%"></i></span><span>Anything goes</span></div>
+<div class="lr"><span>Character</span><span class="ln"><i style="left:14%"></i></span><span>Spectacle</span></div>
+<div class="lr"><span>Hopeful</span><span class="ln"><i style="left:24%"></i></span><span>Nihilistic</span></div>
+<div class="lr"><span>Clever wit</span><span class="ln"><i style="left:12%"></i></span><span>Crude jokes</span></div>
+<div class="lr"><span>Family &amp; friendship</span><span class="ln"><i style="left:16%"></i></span><span>Romance</span></div>
+<div class="lr"><span>Room to breathe</span><span class="ln"><i style="left:42%"></i></span><span>Non-stop pace</span></div>
+</div>
+</div>
+<div>
+<h2>Old films vs new</h2>
+<div class="dfig" id="decfig" role="img" aria-label="Average rating by release decade"></div>
+
+</div>
+</section>
+
+<section id="voices">
+<h2>Trusted voices</h2>
+<div class="tv" id="tv-feat-wrap"><div class="tvh" aria-hidden="true"><span></span><span class="sc"><em style="left:11.11%">1★</em><em style="left:33.33%">2★</em><em style="left:55.56%">3★</em><em style="left:77.78%">4★</em><em style="left:100%;transform:translateX(-100%)">5★</em></span><span style="text-align:right">Avg</span></div><div id="tv-feat"></div></div>
+<div id="tv-all" hidden>
+<h3 class="tvt">Directors and writers</h3>
+<div class="tv"><div class="tvh" aria-hidden="true"><span></span><span class="sc"><em style="left:11.11%">1★</em><em style="left:33.33%">2★</em><em style="left:55.56%">3★</em><em style="left:77.78%">4★</em><em style="left:100%;transform:translateX(-100%)">5★</em></span><span style="text-align:right">Avg</span></div><div id="tv-d"></div></div>
+<h3 class="tvt">Actors</h3>
+<div class="tv"><div class="tvh" aria-hidden="true"><span></span><span class="sc"><em style="left:11.11%">1★</em><em style="left:33.33%">2★</em><em style="left:55.56%">3★</em><em style="left:77.78%">4★</em><em style="left:100%;transform:translateX(-100%)">5★</em></span><span style="text-align:right">Avg</span></div><div id="tv-a"></div></div>
+<h3 class="tvt">Cinematographers</h3>
+<div class="tv"><div class="tvh" aria-hidden="true"><span></span><span class="sc"><em style="left:11.11%">1★</em><em style="left:33.33%">2★</em><em style="left:55.56%">3★</em><em style="left:77.78%">4★</em><em style="left:100%;transform:translateX(-100%)">5★</em></span><span style="text-align:right">Avg</span></div><div id="tv-c"></div></div>
+<h3 class="tvt">Series and universes</h3>
+<div class="tv"><div class="tvh" aria-hidden="true"><span></span><span class="sc"><em style="left:11.11%">1★</em><em style="left:33.33%">2★</em><em style="left:55.56%">3★</em><em style="left:77.78%">4★</em><em style="left:100%;transform:translateX(-100%)">5★</em></span><span style="text-align:right">Avg</span></div><div id="tv-s"></div></div>
+</div>
+<button class="btn ghost" id="tvmore" type="button" aria-expanded="false" aria-controls="tv-all" style="margin-top:18px">Show everyone</button>
+<div class="legend"><span><b class="d"></b>A film</span><span><b class="d t"></b>A five-star film</span><span><b class="a"></b>His average</span></div>
+</section>
+
+<section id="films">
+<details id="fdet">
+<summary><span class="fh2">Films</span><span class="flab" id="flab"></span></summary>
+<button class="btn ghost" id="fclear" type="button" hidden>Show all films</button>
+<div class="flist" id="flist"></div>
+</details>
+</section>
+
+<footer><span>Source: Letterboxd</span></footer>
+</div>
+<div class="tip" id="tip" hidden></div>
+<div class="tip" id="lgtip" hidden></div>
+<script>
+{
+const BASE={"films":[["Interstellar",2014,5,"2021-11-14"],["Arrival",2016,5,"2021-11-14"],["Dune",2021,4.5,"2021-11-14"],["Spy Kids 2: The Island of Lost Dreams",2002,4,"2021-11-14"],["WALL·E",2008,5,"2021-11-14"],["The Chronicles of Narnia: The Lion, the Witch and the Wardrobe",2005,3,"2021-11-14"],["The Chronicles of Narnia: Prince Caspian",2008,2,"2021-11-14"],["Sing Street",2016,5,"2021-11-15"],["The Lego Ninjago Movie",2017,1,"2021-11-15"],["Knives Out",2019,4.5,"2021-11-15"],["Piper",2016,4.5,"2021-11-15"],["Moon",2009,3.5,"2021-11-15"],["Superbabies: Baby Geniuses 2",2004,0.5,"2021-11-15"],["The Matrix",1999,3.5,"2021-11-15"],["Blade Runner",1982,3,"2021-11-15"],["2001: A Space Odyssey",1968,4.5,"2021-11-15"],["Edge of Tomorrow",2014,4,"2021-11-15"],["Snowpiercer",2013,2,"2021-11-15"],["I Am Legend",2007,2.5,"2021-11-15"],["Brother Bear",2003,3.5,"2021-11-15"],["Tarzan",1999,4,"2021-11-15"],["The Prince of Egypt",1998,4.5,"2021-11-15"],["Madagascar",2005,3,"2021-11-15"],["The Social Network",2010,5,"2021-11-15"],["School of Rock",2003,2.5,"2021-11-15"],["Once",2007,3,"2021-11-15"],["Spy Kids",2001,2,"2021-11-15"],["Eternal Sunshine of the Spotless Mind",2004,3,"2021-11-21"],["Free Birds",2013,1.5,"2021-11-26"],["The Amazing Spider-Man 2",2014,2.5,"2021-11-26"],["Arthur Christmas",2011,4.5,"2021-11-26"],["The Sound of Music",1965,3,"2021-11-26"],["Monsters vs Aliens",2009,2,"2021-11-27"],["Spider-Man: No Way Home",2021,5,"2021-12-18"],["The Avengers",2012,4,"2021-12-19"],["Eternals",2021,3.5,"2022-01-16"],["Jodorowsky's Dune",2013,3,"2022-01-16"],["Cruella",2021,2,"2022-01-16"],["The Sorcerer's Apprentice",2010,2.5,"2022-01-16"],["The Rock",1996,3.5,"2022-01-16"],["Don't Look Up",2021,1.5,"2022-01-17"],["The Iron Giant",1999,4,"2022-01-22"],["Moneyball",2011,2.5,"2022-02-05"],["12 Angry Men",1957,5,"2022-02-27"],["Wind River",2017,4,"2022-02-27"],["The Batman",2022,4.5,"2022-03-07"],["Batman",1966,2.5,"2022-03-08"],["Star Wars",1977,4.5,"2022-03-14"],["Return of the Jedi",1983,3.5,"2022-03-20"],["Coherence",2013,4.5,"2022-03-26"],["A Quiet Place Part II",2020,3.5,"2022-04-16"],["Everything Everywhere All at Once",2022,4.5,"2022-04-25"],["The Unbearable Weight of Massive Talent",2022,2.5,"2022-05-01"],["Hanna",2011,1.5,"2022-05-22"],["Aquaman",2018,1.5,"2022-05-28"],["Top Gun: Maverick",2022,4,"2022-05-29"],["Noah",2014,0.5,"2022-05-29"],["The Prestige",2006,4,"2022-05-30"],["A.I. Artificial Intelligence",2001,2,"2022-06-07"],["The Meg",2018,1.5,"2022-06-10"],["Molly's Game",2017,4,"2022-06-19"],["Passengers",2016,2.5,"2022-07-03"],["Kong: Skull Island",2017,2.5,"2022-07-10"],["Treasure Planet",2002,4.5,"2022-07-11"],["Thor: Love and Thunder",2022,2,"2022-07-11"],["The Big Short",2015,4,"2022-07-30"],["The Colony",2021,2,"2022-08-08"],["Prey",2022,4.5,"2022-08-09"],["Jojo Rabbit",2019,4,"2022-08-13"],["Iron Man 3",2013,4,"2022-08-14"],["Serenity",2005,2,"2022-08-21"],["Dances with Wolves",1990,5,"2022-08-28"],["I, Robot",2004,2,"2022-08-29"],["Annihilation",2018,1.5,"2022-08-29"],["Avatar",2009,3,"2022-10-02"],["The Sixth Sense",1999,3,"2022-10-08"],["Point Break",1991,1.5,"2022-10-20"],["Shang-Chi and the Legend of the Ten Rings",2021,4,"2022-10-23"],["Star Wars: The Rise of Skywalker",2019,1,"2022-10-29"],["V for Vendetta",2005,4.5,"2022-11-11"],["Black Panther: Wakanda Forever",2022,3.5,"2022-11-14"],["Megamind",2010,4.5,"2022-11-14"],["Doctor Strange in the Multiverse of Madness",2022,2,"2022-11-19"],["Kingsman: The Secret Service",2014,1.5,"2022-12-04"],["The Guardians of the Galaxy Holiday Special",2022,3.5,"2022-12-04"],["Avengers: Endgame",2019,5,"2022-12-08"],["Indiana Jones and the Temple of Doom",1984,2,"2022-12-16"],["Primer",2004,4,"2022-12-18"],["The Hurt Locker",2008,4.5,"2022-12-19"],["A Trip to Infinity",2022,4,"2022-12-21"],["Aniara",2018,1.5,"2022-12-29"],["Europa Report",2013,2,"2022-12-29"],["High Life",2018,0.5,"2022-12-29"],["Childhood's End",2015,2.5,"2022-12-30"],["Glass Onion",2022,3,"2022-12-30"],["Margin Call",2011,3,"2022-12-31"],["RRR",2022,5,"2022-12-31"],["Zero Dark Thirty",2012,3.5,"2023-01-14"],["Source Code",2011,3,"2023-01-17"],["Spy",2015,2.5,"2023-01-21"],["Bridesmaids",2011,2.5,"2023-02-01"],["Black Adam",2022,2,"2023-02-06"],["The Woman King",2022,4,"2023-02-06"],["Spirit: Stallion of the Cimarron",2002,4.5,"2023-02-07"],["Jupiter Ascending",2015,2,"2023-02-12"],["Guardians of the Galaxy Vol. 2",2017,4,"2023-02-18"],["The Gray Man",2022,4,"2023-02-18"],["Archive",2020,4,"2023-02-21"],["Fire of Love",2022,4,"2023-02-26"],["The Menu",2022,4,"2023-02-28"],["John Wick",2014,1.5,"2023-03-04"],["Fast Five",2011,1,"2023-03-04"],["Speed Racer",2008,4,"2023-03-06"],["Sunshine",2007,3.5,"2023-03-06"],["A Man Called Otto",2022,3,"2023-03-14"],["Gravity",2013,3,"2023-03-14"],["Puss in Boots: The Last Wish",2022,2.5,"2023-03-14"],["Zack Snyder's Justice League",2021,2,"2023-03-26"],["Injustice",2021,2.5,"2023-03-26"],["The Death of Stalin",2017,4,"2023-03-27"],["Justice League Dark: Apokolips War",2020,3,"2023-03-31"],["Batman: The Dark Knight Returns, Part 2",2013,4,"2023-04-01"],["Batman: The Dark Knight Returns, Part 1",2012,3.5,"2023-04-01"],["Harry Potter and the Chamber of Secrets",2002,2,"2023-04-02"],["Harry Potter and the Prisoner of Azkaban",2004,3.5,"2023-04-02"],["The Lego Batman Movie",2017,4.5,"2023-04-03"],["Rye Lane",2023,2.5,"2023-04-09"],["Deep Impact",1998,3,"2023-04-09"],["Batman Beyond: Return of the Joker",2000,3.5,"2023-04-16"],["Nope",2022,4,"2023-04-16"],["Elysium",2013,1.5,"2023-04-22"],["The Machine",2013,1.5,"2023-04-24"],["A Few Good Men",1992,3.5,"2023-05-13"],["Avengers: Infinity War",2018,4.5,"2023-05-14"],["John Mulaney: Baby J",2023,3.5,"2023-05-15"],["The Girl with the Dragon Tattoo",2011,2.5,"2023-05-15"],["Harry Potter and the Goblet of Fire",2005,3,"2023-05-15"],["Captain America: Civil War",2016,4.5,"2023-05-15"],["The Fifth Element",1997,1,"2023-05-17"],["Air",2023,3,"2023-05-20"],["Guardians of the Galaxy Vol. 3",2023,3.5,"2023-05-21"],["Cunk on Britain",2018,4.5,"2023-05-22"],["Se7en",1995,3,"2023-05-23"],["Batman",1989,3,"2023-05-23"],["Bullet Train",2022,2,"2023-05-27"],["Ant-Man",2015,1.5,"2023-05-30"],["Parasite",2019,3.5,"2023-05-30"],["Memento",2000,3.5,"2023-05-30"],["The Empire Strikes Back",1980,3.5,"2023-05-30"],["Clue",1985,3,"2023-05-30"],["Close Encounters of the Third Kind",1977,3,"2023-05-30"],["A Knight's Tale",2001,4,"2023-06-03"],["Spider-Man: Across the Spider-Verse",2023,5,"2023-06-04"],["Free Solo",2018,3.5,"2023-06-05"],["The Flash",2023,1.5,"2023-06-25"],["All the President's Men",1976,3.5,"2023-06-28"],["Green Lantern",2011,1,"2023-06-30"],["Free Guy",2021,1.5,"2023-07-02"],["Harry Potter and the Order of the Phoenix",2007,3.5,"2023-07-08"],["Super 8",2011,3.5,"2023-07-15"],["Leave No Trace",2018,4.5,"2023-07-16"],["Barbie",2023,3,"2023-07-24"],["No Country for Old Men",2007,4.5,"2023-07-31"],["Mission: Impossible – Dead Reckoning",2023,3.5,"2023-08-14"],["Logan",2017,4.5,"2023-08-20"],["Manchester by the Sea",2016,4,"2023-08-21"],["Captain America: The Winter Soldier",2014,3.5,"2023-08-27"],["WarGames",1983,3,"2023-08-27"],["Harry Potter and the Half-Blood Prince",2009,3,"2023-08-30"],["The Fugitive",1993,3.5,"2023-09-03"],["The Illusionist",2006,2.5,"2023-09-04"],["Contact",1997,4.5,"2023-09-16"],["Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb",1964,4,"2023-09-20"],["The Man from U.N.C.L.E.",2015,3,"2023-10-02"],["Crazy Rich Asians",2018,3.5,"2023-10-08"],["127 Hours",2010,2.5,"2023-10-09"],["Crazy, Stupid, Love.",2011,4,"2023-10-10"],["The Creator",2023,4,"2023-10-13"],["10 Cloverfield Lane",2016,4,"2023-10-16"],["Mission: Impossible – Fallout",2018,4,"2023-10-21"],["Zodiac",2007,4,"2023-10-21"],["A Glitch in the Matrix",2021,1,"2023-10-22"],["The King",2019,4.5,"2023-10-23"],["The Inventor: Out for Blood in Silicon Valley",2019,3,"2023-11-02"],["Blade Runner 2049",2017,5,"2023-11-05"],["The Silence of the Lambs",1991,3,"2023-11-05"],["Harry Potter and the Deathly Hallows: Part 1",2010,3.5,"2023-11-07"],["Harry Potter and the Deathly Hallows: Part 2",2011,3.5,"2023-11-07"],["Minority Report",2002,3.5,"2023-11-11"],["Independence Day",1996,3.5,"2023-11-12"],["Asteroid City",2023,2.5,"2023-11-12"],["Batman Returns",1992,2.5,"2023-11-12"],["Lightyear",2022,2.5,"2023-11-12"],["The Emperor's New Groove",2000,4,"2023-11-19"],["Pacific Rim",2013,3,"2023-11-25"],["Rebel Moon – Part One: A Child of Fire",2023,4,"2023-12-26"],["300",2006,1,"2023-12-28"],["Godzilla Minus One",2023,4,"2023-12-29"],["Dumb Money",2023,2,"2023-12-30"],["Dallas Buyers Club",2013,4,"2024-01-08"],["Full Metal Jacket",1987,4,"2024-01-12"],["Jurassic Park",1993,4,"2024-01-22"],["Mr. & Mrs. Smith",2005,2.5,"2024-01-29"],["Oppenheimer",2023,5,"2024-02-03"],["Jaws",1975,3.5,"2024-02-10"],["See How They Run",2022,2.5,"2024-02-17"],["Predestination",2014,3.5,"2024-02-18"],["The Green Knight",2021,2,"2024-03-03"],["First Man",2018,5,"2024-03-03"],["Dune: Part Two",2024,5,"2024-03-04"],["Valerian and the City of a Thousand Planets",2017,1.5,"2024-03-04"],["The Midnight Sky",2020,2,"2024-03-11"],["The Hunger Games: The Ballad of Songbirds & Snakes",2023,2,"2024-03-16"],["Spaceman",2024,2,"2024-03-17"],["Rise of the Planet of the Apes",2011,3.5,"2024-03-30"],["Starship Troopers",1997,2.5,"2024-03-31"],["The Super Mario Bros. Movie",2023,2,"2024-04-01"],["Valkyrie",2008,3,"2024-04-07"],["Save Yourselves!",2020,3,"2024-04-13"],["The Man Who Fell to Earth",1976,1.5,"2024-04-28"],["Dawn of the Planet of the Apes",2014,4,"2024-05-04"],["La La Land",2016,4.5,"2024-06-01"],["Hit Man",2023,3.5,"2024-06-10"],["Atlas",2024,2.5,"2024-06-10"],["The Vast of Night",2019,4,"2024-06-16"],["North by Northwest",1959,2,"2024-06-17"],["Napoleon",2023,1.5,"2024-06-29"],["Godzilla vs. Kong",2021,2,"2024-06-29"],["Les Misérables",2012,4.5,"2024-06-29"],["War for the Planet of the Apes",2017,4.5,"2024-07-04"],["Inside Out 2",2024,3.5,"2024-07-14"],["Fly Me to the Moon",2024,3,"2024-07-20"],["The Monuments Men",2014,2.5,"2024-07-21"],["Captain America: The First Avenger",2011,3.5,"2024-08-03"],["Godzilla × Kong: The New Empire",2024,2,"2024-08-04"],["The Fall Guy",2024,3.5,"2024-08-10"],["Kingdom of the Planet of the Apes",2024,4,"2024-08-18"],["Furiosa: A Mad Max Saga",2024,2,"2024-08-26"],["Popstar: Never Stop Never Stopping",2016,2,"2024-08-29"],["Office Space",1999,3,"2024-08-30"],["Deadpool & Wolverine",2024,2,"2024-09-03"],["Superman: Red Son",2020,3,"2024-09-05"],["Vice",2018,2,"2024-09-05"],["The Man from Snowy River",1982,3.5,"2024-09-15"],["The Signal",2014,4,"2024-09-24"],["Sicario",2015,5,"2024-09-24"],["The Terminator",1984,3.5,"2024-09-26"],["Ghost in the Shell",1995,4.5,"2024-09-27"],["Terminator 2: Judgment Day",1991,3.5,"2024-10-02"],["X-Men",2000,3,"2024-10-05"],["Behind the Curve",2018,3.5,"2024-10-09"],["Greenland",2020,2,"2024-10-10"],["X2",2003,4,"2024-10-12"],["Twelve Monkeys",1995,2,"2024-10-13"],["Superman",1978,3.5,"2024-10-19"],["JUNG_E",2023,1.5,"2024-10-22"],["X-Men: First Class",2011,3.5,"2024-10-26"],["X-Men: Days of Future Past",2014,2,"2024-11-02"],["Chappie",2015,3.5,"2024-11-09"],["A Quiet Place: Day One",2024,3.5,"2024-11-10"],["The Ides of March",2011,3,"2024-11-16"],["Superman II",1980,3,"2024-11-18"],["Children of Men",2006,5,"2024-12-03"],["Kimi",2022,2.5,"2024-12-08"],["Cyberpunk: Edgerunners",2022,4,"2024-12-13"],["The Martian",2015,4,"2024-12-15"],["The Devil Wears Prada",2006,3,"2024-12-15"],["Wicked",2024,4,"2024-12-22"],["It's a Wonderful Life",1946,4.5,"2024-12-26"],["The Death of Superman",2018,2.5,"2025-01-01"],["Reign of the Supermen",2019,2.5,"2025-01-02"],["The Mitchells vs. the Machines",2021,4,"2025-01-05"],["The Wolverine",2013,1.5,"2025-01-11"],["Ghosted",2023,1.5,"2025-01-21"],["The Lost World",1960,1.5,"2025-01-23"],["The Abominable Snowman",1957,3,"2025-01-23"],["Ice Age",2002,4,"2025-01-26"],["The Lego Movie",2014,5,"2025-01-27"],["Tron",1982,3,"2025-02-02"],["The Princess Diaries",2001,2,"2025-02-15"],["Monsters",2010,2,"2025-02-17"],["The Accountant",2016,4,"2025-02-21"],["Logan's Run",1976,3,"2025-02-25"],["Aliens on the Moon: The Truth Exposed",2014,1,"2025-02-26"],["The Andromeda Strain",1971,4,"2025-03-02"],["Guardians of the Galaxy",2014,4,"2025-03-02"],["The Wild Robot",2024,4,"2025-03-02"],["Morgan",2016,2.5,"2025-03-02"],["On Her Majesty's Secret Service",1969,2.5,"2025-03-02"],["Elemental",2023,2.5,"2025-03-02"],["Solaris",1972,2.5,"2025-03-02"],["The Quiet Earth",1985,2,"2025-03-03"],["The French Dispatch of the Liberty, Kansas Evening Sun",2021,3.5,"2025-03-08"],["Finch",2021,3.5,"2025-03-23"],["Stalker",1979,4,"2025-03-30"],["Jumper",2008,2.5,"2025-03-30"],["Tetris",2023,3,"2025-04-12"],["Flow",2024,4,"2025-04-13"],["Moonraker",1979,2.5,"2025-04-20"],["Conclave",2024,4,"2025-04-26"],["Gattaca",1997,3,"2025-05-03"],["The Nice Guys",2016,3.5,"2025-05-04"],["Thunderbolts*",2025,4,"2025-05-10"],["Kraven the Hunter",2024,1,"2025-05-27"],["Captain America: Brave New World",2025,1.5,"2025-05-31"],["Better Luck Tomorrow",2002,3,"2025-06-04"],["Moonrise Kingdom",2012,3.5,"2025-06-08"],["TRON: Legacy",2010,3.5,"2025-06-14"],["Burn After Reading",2008,3,"2025-06-20"],["Sharper",2023,3,"2025-06-21"],["Lucy",2014,2,"2025-06-21"],["Rebel Moon – Part Two: The Scargiver",2024,1,"2025-06-23"],["Megamind vs. the Doom Syndicate",2024,0.5,"2025-06-23"],["Escape from New York",1981,4,"2025-06-28"],["I Am Mother",2019,3.5,"2025-07-07"],["Upgrade",2018,4,"2025-07-12"],["Superman",2025,2,"2025-07-13"],["Mission: Impossible – The Final Reckoning",2025,3,"2025-07-25"],["Better Man",2024,4.5,"2025-07-25"],["Bāhubali: The Beginning",2015,3.5,"2025-08-03"],["ARQ",2016,4,"2025-08-04"],["October Sky",1999,4,"2025-08-23"],["The Lego Movie 2: The Second Part",2019,2,"2025-08-30"],["Code 8",2019,1.5,"2025-09-13"],["Inglourious Basterds",2009,4,"2025-09-13"],["Isle of Dogs",2018,4,"2025-09-14"],["Witness",1985,3.5,"2025-09-22"],["KPop Demon Hunters",2025,4,"2025-09-27"],["Spider-Man",2002,4,"2025-09-28"],["Spider-Man 2",2004,4,"2025-10-04"],["The Killer",2023,2,"2025-10-10"],["A Hidden Life",2019,4,"2025-10-13"],["Repo Man",1984,2.5,"2025-10-18"],["Spider-Man 3",2007,2,"2025-10-25"],["A House of Dynamite",2025,2.5,"2025-11-08"],["The Man from Earth",2007,2.5,"2025-11-16"],["Prisoners",2013,2,"2025-11-16"],["Transformers: Rise of the Beasts",2023,2,"2025-11-21"],["Automata",2014,2,"2025-11-22"],["Fletch",1985,4,"2025-11-24"],["Tenet",2020,4,"2025-11-26"],["Wicked: For Good",2025,3.5,"2025-11-29"],["Klaus",2019,4,"2025-11-30"],["Tropic Thunder",2008,1.5,"2025-12-06"],["Wake Up Dead Man",2025,4.5,"2025-12-13"],["Lady Bird",2017,4,"2025-12-15"],["The Fantastic 4: First Steps",2025,2.5,"2025-12-20"],["Idiocracy",2006,1,"2025-12-23"],["Madagascar: Escape 2 Africa",2008,4,"2025-12-28"],["Colossus: The Forbin Project",1970,4,"2026-01-02"],["The Talented Mr. Ripley",1999,3.5,"2026-01-10"],["The Rip",2026,3,"2026-01-17"],["Murder on the Orient Express",2017,3,"2026-01-20"],["Silent Running",1972,3.5,"2026-01-20"],["Star Trek",2009,3,"2026-01-24"],["Star Trek Into Darkness",2013,3,"2026-01-24"],["One Battle After Another",2025,4,"2026-02-01"],["Groundhog Day",1993,3.5,"2026-02-07"],["Rango",2011,2,"2026-02-14"],["Shin Godzilla",2016,4.5,"2026-02-28"],["Tau",2018,2,"2026-03-07"],["BlackBerry",2023,4,"2026-03-25"],["Project Hail Mary",2026,5,"2026-03-25"],["A Bug's Life",1998,3.5,"2026-03-28"],["Predator: Badlands",2025,2.5,"2026-04-07"],["Ex Machina",2015,4.5,"2026-04-10"],["Sound of Metal",2019,3.5,"2026-04-11"],["The Good Dinosaur",2015,3.5,"2026-04-21"],["Fantastic Mr. Fox",2009,3,"2026-04-25"],["Michael",2026,2,"2026-04-26"],["Skyfall",2012,3.5,"2026-05-02"],["In Time",2011,2,"2026-05-04"],["Mike & Nick & Nick & Alice",2026,1,"2026-05-08"],["Hell or High Water",2016,4.5,"2026-05-16"],["TRON: Ares",2025,3,"2026-05-22"],["Capricorn One",1977,3,"2026-05-24"],["Hundreds of Beavers",2022,3,"2026-05-31"],["Godzilla",1954,4.5,"2026-06-06"],["The Conversation",1974,4,"2026-06-07"],["Ratatouille",2007,3.5,"2026-06-28"],["Disclosure Day",2026,3,"2026-07-03"],["The Odyssey",2026,4,"2026-07-18"],["Robot & Frank",2012,3,"2026-07-26"],["Westworld",1973,3,"2026-07-26"],["Iron Man",2008,4,"2026-07-31"],["Iron Man 2",2010,3.5,"2026-08-01"],["Spider-Man: Brand New Day",2026,3.5,"2026-08-03"],["Spider-Man: Homecoming",2017,3,"2026-08-07"],["The Incredibles",2004,5,"2026-08-19"],["Spider-Man: Into the Spider-Verse",2018,4.5,"2026-09-19"],["Terminator: Dark Fate",2019,3,"2026-10-09"],["Play Dirty",2025,1.5,"2026-11-29"]],"reviewKeys":[["Interstellar",2014,"2021-11-13"],["Arrival",2016,"2021-11-13"],["Dune",2021,"2021-11-13"],["Spy Kids 2: The Island of Lost Dreams",2002,"2021-11-13"],["WALL·E",2008,"2021-11-13"],["The Chronicles of Narnia: The Lion, the Witch and the Wardrobe",2005,"2021-11-13"],["The Martian",2015,"2021-11-13"],["Star Trek Into Darkness",2013,"2021-11-13"],["The Chronicles of Narnia: Prince Caspian",2008,"2021-11-13"],["The Lego Movie 2: The Second Part",2019,"2021-11-14"],["The Lego Ninjago Movie",2017,"2021-11-14"],["A Knight's Tale",2001,"2021-11-14"],["Knives Out",2019,"2021-11-14"],["Piper",2016,"2021-11-14"],["Superbabies: Baby Geniuses 2",2004,"2021-11-14"],["2001: A Space Odyssey",1968,"2021-11-14"],["Edge of Tomorrow",2014,"2021-11-14"],["Captain America: The Winter Soldier",2014,"2021-11-14"],["I Am Legend",2007,"2021-11-14"],["Brother Bear",2003,"2021-11-14"],["Tarzan",1999,"2021-11-14"],["The Prince of Egypt",1998,"2021-11-14"],["Spirit: Stallion of the Cimarron",2002,"2021-11-14"],["Madagascar",2005,"2021-11-14"],["The Social Network",2010,"2021-11-14"],["School of Rock",2003,"2021-11-14"],["Once",2007,"2021-11-14"],["Spy Kids",2001,"2021-11-14"],["Eternal Sunshine of the Spotless Mind",2004,"2021-11-20"],["Free Birds",2013,"2021-11-25"],["The Amazing Spider-Man 2",2014,"2021-11-25"],["Arthur Christmas",2011,"2021-11-25"],["Monsters vs Aliens",2009,"2021-11-26"],["Spider-Man: No Way Home",2021,"2021-12-17"],["Arthur Christmas",2011,"2021-12-18"],["La La Land",2016,"2021-12-18"],["Iron Man",2008,"2021-12-18"],["Iron Man 3",2013,"2021-12-18"],["The Avengers",2012,"2021-12-18"],["Eternals",2021,"2022-01-15"],["Jodorowsky's Dune",2013,"2022-01-15"],["Cruella",2021,"2022-01-15"],["The Sorcerer's Apprentice",2010,"2022-01-15"],["The Rock",1996,"2022-01-15"],["Don't Look Up",2021,"2022-01-16"],["The Iron Giant",1999,"2022-01-21"],["Moneyball",2011,"2022-02-04"],["The Iron Giant",1999,"2022-02-12"],["12 Angry Men",1957,"2022-02-26"],["Spider-Man: Into the Spider-Verse",2018,"2022-02-26"],["Wind River",2017,"2022-02-26"],["The Batman",2022,"2022-03-06"],["Close Encounters of the Third Kind",1977,"2022-03-12"],["Star Wars",1977,"2022-03-19"],["The Empire Strikes Back",1980,"2022-03-19"],["Return of the Jedi",1983,"2022-03-19"],["Coherence",2013,"2022-03-25"],["Primer",2004,"2022-03-27"],["The Batman",2022,"2022-04-09"],["The Lego Batman Movie",2017,"2022-04-09"],["Batman",1966,"2022-04-09"],["A Quiet Place Part II",2020,"2022-04-15"],["Everything Everywhere All at Once",2022,"2022-04-24"],["The Unbearable Weight of Massive Talent",2022,"2022-04-30"],["Hanna",2011,"2022-05-21"],["Doctor Strange in the Multiverse of Madness",2022,"2022-05-22"],["Avengers: Infinity War",2018,"2022-05-22"],["Aquaman",2018,"2022-05-27"],["Top Gun: Maverick",2022,"2022-05-28"],["Noah",2014,"2022-05-28"],["The Prestige",2006,"2022-05-29"],["Memento",2000,"2022-06-05"],["A.I. Artificial Intelligence",2001,"2022-06-06"],["The Meg",2018,"2022-06-09"],["The Girl with the Dragon Tattoo",2011,"2022-06-12"],["Piper",2016,"2022-06-14"],["Lightyear",2022,"2022-06-18"],["Molly's Game",2017,"2022-06-18"],["Passengers",2016,"2022-07-02"],["Ex Machina",2015,"2022-07-08"],["Kong: Skull Island",2017,"2022-07-09"],["Treasure Planet",2002,"2022-07-10"],["Thor: Love and Thunder",2022,"2022-07-10"],["The Avengers",2012,"2022-07-17"],["The Gray Man",2022,"2022-07-22"],["The Big Short",2015,"2022-07-29"],["Prey",2022,"2022-08-06"],["The Colony",2021,"2022-08-07"],["Jojo Rabbit",2019,"2022-08-12"],["Shang-Chi and the Legend of the Ten Rings",2021,"2022-08-13"],["Iron Man 3",2013,"2022-08-13"],["Everything Everywhere All at Once",2022,"2022-08-19"],["Serenity",2005,"2022-08-20"],["Dances with Wolves",1990,"2022-08-27"],["I, Robot",2004,"2022-08-28"],["Annihilation",2018,"2022-08-28"],["Spider-Man: No Way Home",2021,"2022-09-20"],["Avatar",2009,"2022-10-01"],["The Sixth Sense",1999,"2022-10-07"],["Point Break",1991,"2022-10-19"],["Shang-Chi and the Legend of the Ten Rings",2021,"2022-10-22"],["Star Wars: The Rise of Skywalker",2019,"2022-10-28"],["V for Vendetta",2005,"2022-11-10"],["Parasite",2019,"2022-11-11"],["Black Panther: Wakanda Forever",2022,"2022-11-13"],["Megamind",2010,"2022-11-13"],["Doctor Strange in the Multiverse of Madness",2022,"2022-11-18"],["Kingsman: The Secret Service",2014,"2022-12-03"],["The Guardians of the Galaxy Holiday Special",2022,"2022-12-03"],["Avengers: Endgame",2019,"2022-12-07"],["Gravity",2013,"2022-12-08"],["Tenet",2020,"2022-12-15"],["Indiana Jones and the Temple of Doom",1984,"2022-12-15"],["Primer",2004,"2022-12-17"],["The Hurt Locker",2008,"2022-12-18"],["A Trip to Infinity",2022,"2022-12-20"],["Aniara",2018,"2022-12-28"],["Europa Report",2013,"2022-12-28"],["High Life",2018,"2022-12-28"],["The Gray Man",2022,"2022-12-28"],["Childhood's End",2015,"2022-12-29"],["Glass Onion",2022,"2022-12-29"],["RRR",2022,"2022-12-30"],["Margin Call",2011,"2022-12-30"],["WALL·E",2008,"2022-12-31"],["Zero Dark Thirty",2012,"2023-01-13"],["Source Code",2011,"2023-01-16"],["Spy",2015,"2023-01-20"],["Bridesmaids",2011,"2023-01-31"],["Black Adam",2022,"2023-02-05"],["The Woman King",2022,"2023-02-05"],["Spirit: Stallion of the Cimarron",2002,"2023-02-06"],["Guardians of the Galaxy",2014,"2023-02-11"],["Jupiter Ascending",2015,"2023-02-11"],["Guardians of the Galaxy Vol. 2",2017,"2023-02-17"],["Puss in Boots: The Last Wish",2022,"2023-02-18"],["Archive",2020,"2023-02-20"],["Fire of Love",2022,"2023-02-25"],["The Menu",2022,"2023-02-27"],["Sunshine",2007,"2023-03-02"],["John Wick",2014,"2023-03-03"],["Fast Five",2011,"2023-03-03"],["Speed Racer",2008,"2023-03-05"],["Harry Potter and the Chamber of Secrets",2002,"2023-03-11"],["A Man Called Otto",2022,"2023-03-12"],["Zack Snyder's Justice League",2021,"2023-03-25"],["Injustice",2021,"2023-03-25"],["The Death of Stalin",2017,"2023-03-27"],["Justice League Dark: Apokolips War",2020,"2023-03-30"],["Batman Beyond: Return of the Joker",2000,"2023-03-30"],["Batman: The Dark Knight Returns, Part 1",2012,"2023-03-31"],["Batman: The Dark Knight Returns, Part 2",2013,"2023-03-31"],["Harry Potter and the Prisoner of Azkaban",2004,"2023-04-01"],["The Lego Batman Movie",2017,"2023-04-02"],["Rye Lane",2023,"2023-04-08"],["Deep Impact",1998,"2023-04-08"],["Nope",2022,"2023-04-14"],["Elysium",2013,"2023-04-21"],["The Machine",2013,"2023-04-22"],["Guardians of the Galaxy Vol. 3",2023,"2023-05-07"],["A Few Good Men",1992,"2023-05-13"],["The Fifth Element",1997,"2023-05-14"],["John Mulaney: Baby J",2023,"2023-05-07"],["The Girl with the Dragon Tattoo",2011,"2023-04-30"],["Harry Potter and the Goblet of Fire",2005,"2023-05-05"],["Captain America: Civil War",2016,"2023-05-14"],["Air",2023,"2023-05-19"],["Guardians of the Galaxy Vol. 3",2023,"2023-05-20"],["Cunk on Britain",2018,"2023-05-21"],["Clue",1985,"2023-05-22"],["Se7en",1995,"2023-05-22"],["Batman",1989,"2023-05-22"],["Batman Returns",1992,"2023-05-25"],["Bullet Train",2022,"2023-05-26"],["Ant-Man",2015,"2023-05-29"],["A Knight's Tale",2001,"2023-06-02"],["Spider-Man: Across the Spider-Verse",2023,"2023-06-03"],["Free Solo",2018,"2023-06-04"],["Spider-Man: Across the Spider-Verse",2023,"2023-06-07"],["Spider-Man: Into the Spider-Verse",2018,"2023-06-09"],["The Flash",2023,"2023-06-24"],["All the President's Men",1976,"2023-06-27"],["Spider-Man: Across the Spider-Verse",2023,"2023-06-28"],["Green Lantern",2011,"2023-06-29"],["Megamind",2010,"2023-06-30"],["Free Guy",2021,"2023-07-01"],["Asteroid City",2023,"2023-07-03"],["Independence Day",1996,"2023-07-03"],["Harry Potter and the Order of the Phoenix",2007,"2023-07-07"],["Super 8",2011,"2023-07-14"],["Leave No Trace",2018,"2023-07-15"],["Oppenheimer",2023,"2023-07-22"],["Barbie",2023,"2023-07-23"],["No Country for Old Men",2007,"2023-07-30"],["Mission: Impossible – Dead Reckoning",2023,"2023-08-13"],["Logan",2017,"2023-08-19"],["Manchester by the Sea",2016,"2023-08-20"],["Captain America: The Winter Soldier",2014,"2023-08-26"],["WarGames",1983,"2023-08-26"],["Harry Potter and the Half-Blood Prince",2009,"2023-08-29"],["The Fugitive",1993,"2023-09-02"],["The Illusionist",2006,"2023-09-03"],["Contact",1997,"2023-09-15"],["Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb",1964,"2023-09-19"],["Dune",2021,"2023-09-22"],["The Man from U.N.C.L.E.",2015,"2023-10-01"],["Crazy Rich Asians",2018,"2023-10-07"],["127 Hours",2010,"2023-10-08"],["Crazy, Stupid, Love.",2011,"2023-10-10"],["The Creator",2023,"2023-10-10"],["10 Cloverfield Lane",2016,"2023-10-15"],["Mission: Impossible – Fallout",2018,"2023-10-20"],["Zodiac",2007,"2023-10-20"],["A Glitch in the Matrix",2021,"2023-10-21"],["The King",2019,"2023-10-22"],["The Inventor: Out for Blood in Silicon Valley",2019,"2023-10-29"],["Blade Runner 2049",2017,"2023-11-04"],["The Silence of the Lambs",1991,"2023-11-04"],["Harry Potter and the Deathly Hallows: Part 1",2010,"2023-11-06"],["Harry Potter and the Deathly Hallows: Part 2",2011,"2023-11-06"],["Minority Report",2002,"2023-11-10"],["The Batman",2022,"2023-11-12"],["The Emperor's New Groove",2000,"2023-11-18"],["Pacific Rim",2013,"2023-11-24"],["Spider-Man: Across the Spider-Verse",2023,"2023-11-26"],["Top Gun: Maverick",2022,"2023-12-08"],["Solaris",1972,"2023-12-10"],["On Her Majesty's Secret Service",1969,"2023-12-15"],["Avengers: Infinity War",2018,"2023-12-16"],["Rebel Moon – Part One: A Child of Fire",2023,"2023-12-25"],["300",2006,"2023-12-27"],["The Green Knight",2021,"2023-12-27"],["Godzilla Minus One",2023,"2023-12-28"],["Dumb Money",2023,"2023-12-29"],["Dallas Buyers Club",2013,"2024-01-07"],["Full Metal Jacket",1987,"2024-01-11"],["10 Cloverfield Lane",2016,"2024-01-12"],["Jurassic Park",1993,"2024-01-21"],["Mr. & Mrs. Smith",2005,"2024-01-28"],["Oppenheimer",2023,"2024-02-02"],["Jaws",1975,"2024-02-09"],["See How They Run",2022,"2024-02-16"],["Predestination",2014,"2024-02-17"],["The Super Mario Bros. Movie",2023,"2024-02-24"],["Elemental",2023,"2024-02-24"],["First Man",2018,"2024-03-02"],["Dune: Part Two",2024,"2024-03-03"],["Valerian and the City of a Thousand Planets",2017,"2024-03-03"],["The Midnight Sky",2020,"2024-03-10"],["The Hunger Games: The Ballad of Songbirds & Snakes",2023,"2024-03-15"],["Spaceman",2024,"2024-03-16"],["Dune: Part Two",2024,"2024-03-24"],["Rise of the Planet of the Apes",2011,"2024-03-29"],["Starship Troopers",1997,"2024-03-30"],["Valkyrie",2008,"2024-04-06"],["Save Yourselves!",2020,"2024-04-12"],["The Social Network",2010,"2024-04-19"],["The Man Who Fell to Earth",1976,"2024-04-27"],["Dawn of the Planet of the Apes",2014,"2024-05-03"],["Spider-Man: Into the Spider-Verse",2018,"2024-05-31"],["La La Land",2016,"2024-05-31"],["Atlas",2024,"2024-06-07"],["Hit Man",2023,"2024-06-09"],["The Vast of Night",2019,"2024-06-15"],["North by Northwest",1959,"2024-06-16"],["Napoleon",2023,"2024-06-28"],["Godzilla vs. Kong",2021,"2024-06-28"],["Les Misérables",2012,"2024-06-28"],["War for the Planet of the Apes",2017,"2024-07-03"],["Dune: Part Two",2024,"2024-07-13"],["Inside Out 2",2024,"2024-07-13"],["Fly Me to the Moon",2024,"2024-07-19"],["The Monuments Men",2014,"2024-07-20"],["Captain America: The First Avenger",2011,"2024-08-02"],["Godzilla × Kong: The New Empire",2024,"2024-08-03"],["The Fall Guy",2024,"2024-08-09"],["Kingdom of the Planet of the Apes",2024,"2024-08-17"],["Furiosa: A Mad Max Saga",2024,"2024-08-25"],["Popstar: Never Stop Never Stopping",2016,"2024-08-28"],["Office Space",1999,"2024-08-29"],["Deadpool & Wolverine",2024,"2024-09-02"],["Spider-Man: No Way Home",2021,"2024-09-04"],["Superman: Red Son",2020,"2024-09-04"],["Vice",2018,"2024-09-04"],["The Man from Snowy River",1982,"2024-09-14"],["Avengers: Endgame",2019,"2024-09-23"],["The Signal",2014,"2024-09-23"],["Sicario",2015,"2024-09-23"],["The Terminator",1984,"2024-09-25"],["Ghost in the Shell",1995,"2024-09-26"],["The Wild Robot",2024,"2024-09-30"],["Terminator 2: Judgment Day",1991,"2024-10-01"],["X-Men",2000,"2024-10-04"],["The Wild Robot",2024,"2024-10-08"],["Behind the Curve",2018,"2024-10-08"],["Greenland",2020,"2024-10-09"],["X2",2003,"2024-10-11"],["Twelve Monkeys",1995,"2024-10-12"],["Superman",1978,"2024-10-18"],["JUNG_E",2023,"2024-10-21"],["X-Men: First Class",2011,"2024-10-25"],["Chappie",2015,"2024-10-26"],["X-Men: Days of Future Past",2014,"2024-11-01"],["Morgan",2016,"2024-11-08"],["A Quiet Place: Day One",2024,"2024-11-09"],["The Ides of March",2011,"2024-11-15"],["Superman II",1980,"2024-11-17"],["The Devil Wears Prada",2006,"2024-11-24"],["The Martian",2015,"2024-11-27"],["Children of Men",2006,"2024-12-02"],["Kimi",2022,"2024-12-06"],["Interstellar",2014,"2024-12-09"],["Cyberpunk: Edgerunners",2022,"2024-12-12"],["The Batman",2022,"2024-12-13"],["Wicked",2024,"2024-12-21"],["It's a Wonderful Life",1946,"2024-12-25"],["The Death of Superman",2018,"2024-12-31"],["Reign of the Supermen",2019,"2025-01-01"],["The Mitchells vs. the Machines",2021,"2025-01-04"],["The Wolverine",2013,"2025-01-10"],["Ghosted",2023,"2025-01-20"],["The Lost World",1960,"2025-01-22"],["The Abominable Snowman",1957,"2025-01-22"],["Ice Age",2002,"2025-01-25"],["The Emperor's New Groove",2000,"2025-01-25"],["The Lego Movie",2014,"2025-01-26"],["Tron",1982,"2025-02-01"],["The Princess Diaries",2001,"2025-02-14"],["Monsters",2010,"2025-02-16"],["The Accountant",2016,"2025-02-20"],["Logan",2017,"2025-02-22"],["Logan's Run",1976,"2025-02-24"],["Aliens on the Moon: The Truth Exposed",2014,"2025-02-24"],["The Andromeda Strain",1971,"2025-03-01"],["The Quiet Earth",1985,"2025-03-02"],["The French Dispatch of the Liberty, Kansas Evening Sun",2021,"2025-03-07"],["Everything Everywhere All at Once",2022,"2025-03-07"],["Spider-Man: Across the Spider-Verse",2023,"2025-03-10"],["Finch",2021,"2025-03-23"],["Stalker",1979,"2025-03-29"],["Jumper",2008,"2025-03-29"],["The Woman King",2022,"2025-04-04"],["Tetris",2023,"2025-04-11"],["Flow",2024,"2025-04-12"],["Moonraker",1979,"2025-04-19"],["Conclave",2024,"2025-04-25"],["Gattaca",1997,"2025-05-03"],["The Nice Guys",2016,"2025-05-03"],["Thunderbolts*",2025,"2025-05-10"],["Star Trek",2009,"2025-05-10"],["Mission: Impossible – Dead Reckoning",2023,"2025-05-25"],["Kraven the Hunter",2024,"2025-05-26"],["Captain America: Brave New World",2025,"2025-05-30"],["Better Luck Tomorrow",2002,"2025-06-03"],["Sharper",2023,"2025-06-07"],["Moonrise Kingdom",2012,"2025-06-07"],["TRON: Legacy",2010,"2025-06-13"],["Burn After Reading",2008,"2025-06-20"],["Lucy",2014,"2025-06-20"],["Rebel Moon – Part Two: The Scargiver",2024,"2025-06-22"],["Megamind vs. the Doom Syndicate",2024,"2025-06-22"],["Escape from New York",1981,"2025-06-27"],["Arrival",2016,"2025-07-04"],["I Am Mother",2019,"2025-07-07"],["Upgrade",2018,"2025-07-11"],["Superman",2025,"2025-07-12"],["Barbie",2023,"2025-07-13"],["Mission: Impossible – The Final Reckoning",2025,"2025-07-24"],["Better Man",2024,"2025-07-24"],["Bāhubali: The Beginning",2015,"2025-08-02"],["ARQ",2016,"2025-08-03"],["RRR",2022,"2025-08-08"],["October Sky",1999,"2025-08-22"],["The Lego Movie 2: The Second Part",2019,"2025-08-29"],["Spider-Man: No Way Home",2021,"2025-09-01"],["The Gray Man",2022,"2025-09-06"],["Code 8",2019,"2025-09-12"],["Inglourious Basterds",2009,"2025-09-12"],["Isle of Dogs",2018,"2025-09-13"],["Witness",1985,"2025-09-21"],["KPop Demon Hunters",2025,"2025-09-26"],["Spider-Man",2002,"2025-09-27"],["Spider-Man 2",2004,"2025-10-03"],["The Killer",2023,"2025-10-09"],["KPop Demon Hunters",2025,"2025-10-10"],["A Hidden Life",2019,"2025-10-12"],["Repo Man",1984,"2025-10-17"],["Spider-Man 3",2007,"2025-10-24"],["Primer",2004,"2025-10-25"],["A House of Dynamite",2025,"2025-11-07"],["The Man from Earth",2007,"2025-11-15"],["Prisoners",2013,"2025-11-15"],["Transformers: Rise of the Beasts",2023,"2025-11-20"],["Automata",2014,"2025-11-21"],["Fletch",1985,"2025-11-23"],["Tenet",2020,"2025-11-25"],["Wicked: For Good",2025,"2025-11-28"],["Klaus",2019,"2025-11-29"],["Tropic Thunder",2008,"2025-12-05"],["Wake Up Dead Man",2025,"2025-12-12"],["Lady Bird",2017,"2025-12-14"],["The Fantastic 4: First Steps",2025,"2025-12-19"],["Idiocracy",2006,"2025-12-22"],["Wake Up Dead Man",2025,"2025-12-25"],["Madagascar: Escape 2 Africa",2008,"2025-12-27"],["Colossus: The Forbin Project",1970,"2026-01-01"],["The Talented Mr. Ripley",1999,"2026-01-09"],["The Rip",2026,"2026-01-16"],["Murder on the Orient Express",2017,"2026-01-19"],["Silent Running",1972,"2026-01-19"],["Star Trek Into Darkness",2013,"2026-01-23"],["One Battle After Another",2025,"2026-01-30"],["Groundhog Day",1993,"2026-02-06"],["Rango",2011,"2026-02-13"],["Shin Godzilla",2016,"2026-02-27"],["Tau",2018,"2026-03-06"],["The Hurt Locker",2008,"2026-03-13"],["BlackBerry",2023,"2026-03-24"],["Project Hail Mary",2026,"2026-03-24"],["A Bug's Life",1998,"2026-03-27"],["Predator: Badlands",2025,"2026-04-07"],["Ex Machina",2015,"2026-04-10"],["Ex Machina",2015,"2026-04-10"],["Sound of Metal",2019,"2026-04-11"],["The Good Dinosaur",2015,"2026-04-21"],["Fantastic Mr. Fox",2009,"2026-04-25"],["Michael",2026,"2026-04-26"],["Skyfall",2012,"2026-05-02"],["In Time",2011,"2026-05-04"],["Mike & Nick & Nick & Alice",2026,"2026-05-08"],["Hell or High Water",2016,"2026-05-16"],["TRON: Ares",2025,"2026-05-22"],["Capricorn One",1977,"2026-05-24"],["Oppenheimer",2023,"2026-05-30"],["Hundreds of Beavers",2022,"2026-05-31"],["Godzilla",1954,"2026-06-06"],["The Conversation",1974,"2026-06-07"],["Project Hail Mary",2026,"2026-06-20"],["Ratatouille",2007,"2026-06-28"],["Disclosure Day",2026,"2026-07-03"],["2001: A Space Odyssey",1968,"2026-07-12"],["The Odyssey",2026,"2026-07-18"],["Robot & Frank",2012,"2026-07-26"],["Westworld",1973,"2026-07-26"],["Iron Man",2008,"2026-07-31"],["Iron Man 2",2010,"2026-08-01"],["Spider-Man: Brand New Day",2026,"2026-08-03"],["Spider-Man: Homecoming",2017,"2026-08-07"],["The Andromeda Strain",1971,"2026-08-13"],["The Incredibles",2004,"2026-08-19"],["Spider-Man: Into the Spider-Verse",2018,"2026-09-19"],["Spider-Man: Across the Spider-Verse",2023,"2026-09-21"],["Terminator: Dark Fate",2019,"2026-10-09"],["Thunderbolts*",2025,"2026-11-23"],["Play Dirty",2025,"2026-11-29"]],"reviewCount":455};
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+const fkey=(t,y)=>norm(t)+'|'+y;
+const list=a=>new Set(a.map(([t,y])=>fkey(t,y)));
+const L=(...a)=>list(a);
+const MARVEL=L(['Howard the Duck',1986],['Blade',1998],['Blade II',2002],['Daredevil',2003],['X2',2003],['X2: X-Men United',2003],['Hulk',2003],['Blade: Trinity',2004],['The Punisher',2004],['Elektra',2005],['Ghost Rider',2007],['The Incredible Hulk',2008],['Punisher: War Zone',2008],['Ghost Rider: Spirit of Vengeance',2011],['Big Hero 6',2014],['Logan',2017],['Dark Phoenix',2019],['Captain Marvel',2019],['The New Mutants',2020],['Black Widow',2021],['Eternals',2021],['Shang-Chi and the Legend of the Ten Rings',2021],['Morbius',2022],['The Marvels',2023],['Madame Web',2024],['Kraven the Hunter',2024],['Thunderbolts*',2025],['Blade',2027]);
+const SW=L(['The Empire Strikes Back',1980],['Return of the Jedi',1983],['Rogue One',2016],['Solo',2018],['The Mandalorian & Grogu',2026]);
+const GROUPS=[
+  {kind:'d',name:'Taylor Sheridan, writer',feat:1,set:L(['Sicario',2015],['Hell or High Water',2016],['Wind River',2017],['Sicario: Day of the Soldado',2018],['Those Who Wish Me Dead',2021],['Without Remorse',2021])},
+  {kind:'d',name:'Denis Villeneuve',feat:1,set:L(['August 32nd on Earth',1998],['Maelström',2000],['Polytechnique',2009],['Incendies',2010],['Prisoners',2013],['Enemy',2013],['Sicario',2015],['Arrival',2016],['Blade Runner 2049',2017],['Dune',2021],['Dune: Part Two',2024])},
+  {kind:'d',name:'Christopher Nolan',feat:1,set:L(['Following',1998],['Memento',2000],['Insomnia',2002],['Batman Begins',2005],['The Prestige',2006],['The Dark Knight',2008],['Inception',2010],['The Dark Knight Rises',2012],['Interstellar',2014],['Dunkirk',2017],['Tenet',2020],['Oppenheimer',2023],['The Odyssey',2026])},
+  {kind:'d',name:'Wes Anderson',set:L(['Bottle Rocket',1996],['Rushmore',1998],['The Royal Tenenbaums',2001],['The Life Aquatic with Steve Zissou',2004],['The Darjeeling Limited',2007],['Fantastic Mr. Fox',2009],['Moonrise Kingdom',2012],['The Grand Budapest Hotel',2014],['Isle of Dogs',2018],['The French Dispatch of the Liberty, Kansas Evening Sun',2021],['Asteroid City',2023],['The Wonderful Story of Henry Sugar',2023],['The Phoenician Scheme',2025])},
+  {kind:'d',name:'Anthony & Joe Russo',feat:1,set:L(['Welcome to Collinwood',2002],['You, Me and Dupree',2006],['Captain America: The Winter Soldier',2014],['Captain America: Civil War',2016],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],['Cherry',2021],['The Gray Man',2022],['The Electric State',2025],['Avengers: Doomsday',2026],['Avengers: Secret Wars',2027])},
+  {kind:'d',name:'Matt Reeves',set:L(['Cloverfield',2008],['Let Me In',2010],['Dawn of the Planet of the Apes',2014],['War for the Planet of the Apes',2017],['The Batman',2022],['The Batman Part II',2027])},
+  {kind:'d',name:'Phil Lord & Chris Miller, directed or wrote',feat:1,set:L(['Cloudy with a Chance of Meatballs',2009],['21 Jump Street',2012],['22 Jump Street',2014],['The Lego Movie',2014],['Spider-Man: Into the Spider-Verse',2018],['The Lego Movie 2: The Second Part',2019],['Spider-Man: Across the Spider-Verse',2023],['Project Hail Mary',2026],['Spider-Man: Beyond the Spider-Verse',2027])},
+  {kind:'d',name:'Brad Bird',set:L(['The Iron Giant',1999],['The Incredibles',2004],['Ratatouille',2007],['Mission: Impossible – Ghost Protocol',2011],['Tomorrowland',2015],['Incredibles 2',2018])},
+  {kind:'d',name:'Stanley Kubrick',set:L(['Paths of Glory',1957],['Spartacus',1960],['Lolita',1962],['Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb',1964],['2001: A Space Odyssey',1968],['A Clockwork Orange',1971],['Barry Lyndon',1975],['The Shining',1980],['Full Metal Jacket',1987],['Eyes Wide Shut',1999])},
+  {kind:'d',name:'Rian Johnson',set:L(['Brick',2005],['The Brothers Bloom',2008],['Looper',2012],['Star Wars: The Last Jedi',2017],['Knives Out',2019],['Glass Onion',2022],['Glass Onion: A Knives Out Mystery',2022],['Wake Up Dead Man',2025],['Wake Up Dead Man: A Knives Out Mystery',2025])},
+  {kind:'d',name:'Steven Spielberg',feat:1,set:L(['Duel',1971],['Jaws',1975],['Close Encounters of the Third Kind',1977],['Raiders of the Lost Ark',1981],['E.T. the Extra-Terrestrial',1982],['Indiana Jones and the Temple of Doom',1984],['Indiana Jones and the Last Crusade',1989],['Hook',1991],['Jurassic Park',1993],["Schindler's List",1993],['The Lost World: Jurassic Park',1997],['Saving Private Ryan',1998],['A.I. Artificial Intelligence',2001],['Minority Report',2002],['Catch Me If You Can',2002],['The Terminal',2004],['War of the Worlds',2005],['Munich',2005],['Lincoln',2012],['Bridge of Spies',2015],['Ready Player One',2018],['West Side Story',2021],['The Fabelmans',2022],['Disclosure Day',2026])},
+  {kind:'d',name:'David Fincher',set:L(['Alien 3',1992],['Se7en',1995],['The Game',1997],['Fight Club',1999],['Panic Room',2002],['Zodiac',2007],['The Curious Case of Benjamin Button',2008],['The Social Network',2010],['The Girl with the Dragon Tattoo',2011],['Gone Girl',2014],['Mank',2020],['The Killer',2023])},
+  {kind:'d',name:'James Gunn',set:L(['Slither',2006],['Super',2010],['Guardians of the Galaxy',2014],['Guardians of the Galaxy Vol. 2',2017],['The Suicide Squad',2021],['The Guardians of the Galaxy Holiday Special',2022],['Guardians of the Galaxy Vol. 3',2023],['Superman',2025])},
+  {kind:'d',name:'Kathryn Bigelow',set:L(['Near Dark',1987],['Point Break',1991],['Strange Days',1995],['K-19: The Widowmaker',2002],['The Hurt Locker',2008],['Zero Dark Thirty',2012],['Detroit',2017],['A House of Dynamite',2025])},
+  {kind:'d',name:'Sam Raimi',set:L(['The Evil Dead',1981],['Evil Dead II',1987],['Darkman',1990],['Army of Darkness',1992],['A Simple Plan',1998],['Spider-Man',2002],['Spider-Man 2',2004],['Spider-Man 3',2007],['Drag Me to Hell',2009],['Oz the Great and Powerful',2013],['Doctor Strange in the Multiverse of Madness',2022],['Send Help',2026])},
+  {kind:'d',name:'J.J. Abrams',set:L(['Mission: Impossible III',2006],['Star Trek',2009],['Super 8',2011],['Star Trek Into Darkness',2013],['Star Wars: The Force Awakens',2015],['Star Wars: The Rise of Skywalker',2019])},
+  {kind:'d',name:'George Clooney, director',set:L(['Confessions of a Dangerous Mind',2002],['Good Night, and Good Luck.',2005],['Leatherheads',2008],['The Ides of March',2011],['The Monuments Men',2014],['Suburbicon',2017],['The Midnight Sky',2020],['The Tender Bar',2021],['The Boys in the Boat',2023])},
+  {kind:'d',name:'Adam McKay',set:L(['Anchorman: The Legend of Ron Burgundy',2004],['Talladega Nights: The Ballad of Ricky Bobby',2006],['Step Brothers',2008],['The Other Guys',2010],['Anchorman 2: The Legend Continues',2013],['The Big Short',2015],['Vice',2018],["Don't Look Up",2021])},
+  {kind:'d',name:'Zack Snyder',feat:1,set:L(['Dawn of the Dead',2004],['300',2006],['Watchmen',2009],["Legend of the Guardians: The Owls of Ga'Hoole",2010],['Sucker Punch',2011],['Man of Steel',2013],['Batman v Superman: Dawn of Justice',2016],['Justice League',2017],["Zack Snyder's Justice League",2021],['Army of the Dead',2021],['Rebel Moon – Part One: A Child of Fire',2023],['Rebel Moon – Part Two: The Scargiver',2024])},
+  {kind:'d',name:'Luc Besson',set:L(['Nikita',1990],['Léon: The Professional',1994],['The Fifth Element',1997],['The Messenger: The Story of Joan of Arc',1999],['Lucy',2014],['Valerian and the City of a Thousand Planets',2017],['Anna',2019],['DogMan',2023])},
+  {kind:'a',name:'Josh Brolin',set:L(['Dune',2021],['Dune: Part Two',2024],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],['No Country for Old Men',2007],['Sicario',2015],['Sicario: Day of the Soldado',2018],['Deadpool 2',2018],['Milk',2008],['Weapons',2025])},
+  {kind:'a',name:'Michael Caine',set:L(['Interstellar',2014],['The Prestige',2006],['Children of Men',2006],['Tenet',2020],['Batman Begins',2005],['The Dark Knight',2008],['Inception',2010],['The Dark Knight Rises',2012],['Dunkirk',2017])},
+  {kind:'a',name:'Jeremy Renner',set:L(['The Avengers',2012],['Captain America: Civil War',2016],['Avengers: Endgame',2019],['Arrival',2016],['The Hurt Locker',2008],['Wind River',2017],['Avengers: Age of Ultron',2015],['Mission: Impossible – Ghost Protocol',2011],['The Town',2010])},
+  {kind:'a',name:'Javier Bardem',set:L(['No Country for Old Men',2007],['Dune',2021],['Dune: Part Two',2024],['Skyfall',2012],['F1',2025],['Being the Ricardos',2021])},
+  {kind:'a',name:'Mark Ruffalo',set:L(['The Avengers',2012],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],['Zodiac',2007],['Avengers: Age of Ultron',2015],['Thor: Ragnarok',2017],['Spotlight',2015],['Poor Things',2023],['Mickey 17',2025])},
+  {kind:'a',name:'Don Cheadle',set:L(['Iron Man 2',2010],['Iron Man 3',2013],['Captain America: Civil War',2016],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],["Ocean's Eleven",2001],['Hotel Rwanda',2004])},
+  {kind:'a',name:'Rebecca Ferguson',set:L(['Dune',2021],['Dune: Part Two',2024],['Mission: Impossible – Fallout',2018],['Mission: Impossible – Dead Reckoning',2023],['Mission: Impossible – Rogue Nation',2015],['The Greatest Showman',2017],['A House of Dynamite',2025])},
+  {kind:'a',name:'Tom Holland',set:L(['Captain America: Civil War',2016],['Spider-Man: Homecoming',2017],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],['Spider-Man: Far From Home',2019],['Spider-Man: No Way Home',2021],['Spider-Man: Brand New Day',2026],['The Odyssey',2026],['Onward',2020],['Uncharted',2022])},
+  {kind:'a',name:'Dave Bautista',set:L(['Guardians of the Galaxy',2014],['Guardians of the Galaxy Vol. 2',2017],['Guardians of the Galaxy Vol. 3',2023],['The Guardians of the Galaxy Holiday Special',2022],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],['Dune',2021],['Dune: Part Two',2024],['Blade Runner 2049',2017],['Glass Onion',2022],['Knock at the Cabin',2023],['Army of the Dead',2021])},
+  {kind:'a',name:'Zendaya',set:L(['Dune',2021],['Dune: Part Two',2024],['Spider-Man: Homecoming',2017],['Spider-Man: Far From Home',2019],['Spider-Man: No Way Home',2021],['Spider-Man: Brand New Day',2026],['The Odyssey',2026],['Challengers',2024],['The Greatest Showman',2017])},
+  {kind:'a',name:'Sebastian Stan',set:L(['Captain America: The First Avenger',2011],['Captain America: The Winter Soldier',2014],['Captain America: Civil War',2016],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],['The Martian',2015],['Thunderbolts*',2025],['The Apprentice',2024],['A Different Man',2024])},
+  {kind:'a',name:'Andy Serkis',set:L(['Rise of the Planet of the Apes',2011],['Dawn of the Planet of the Apes',2014],['War for the Planet of the Apes',2017],['The Batman',2022],['Black Panther',2018],['Star Wars: The Force Awakens',2015],['Star Wars: The Last Jedi',2017])},
+  {kind:'a',name:'Ryan Gosling',feat:1,set:L(['Blade Runner 2049',2017],['La La Land',2016],['First Man',2018],['The Gray Man',2022],['Crazy, Stupid, Love.',2011],['The Nice Guys',2016],['The Fall Guy',2024],['Barbie',2023],['The Ides of March',2011],['Project Hail Mary',2026],['Drive',2011],['The Big Short',2015],['Blue Valentine',2010],['Half Nelson',2006])},
+  {kind:'a',name:'Robert Downey Jr.',set:L(['Iron Man',2008],['Iron Man 2',2010],['The Avengers',2012],['Iron Man 3',2013],['Captain America: Civil War',2016],['Spider-Man: Homecoming',2017],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],['Oppenheimer',2023],['Zodiac',2007],['Tropic Thunder',2008],['Avengers: Age of Ultron',2015],['Sherlock Holmes',2009])},
+  {kind:'a',name:'Scarlett Johansson',set:L(['The Avengers',2012],['Iron Man 2',2010],['Captain America: The Winter Soldier',2014],['Captain America: Civil War',2016],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],['Jojo Rabbit',2019],['The Prestige',2006],['Lucy',2014],['Asteroid City',2023],['Isle of Dogs',2018],['Fly Me to the Moon',2024],['Her',2013],['Black Widow',2021],['Jurassic World Rebirth',2025],['Lost in Translation',2003])},
+  {kind:'a',name:'Chris Evans',set:L(['The Avengers',2012],['Captain America: The First Avenger',2011],['Captain America: The Winter Soldier',2014],['Captain America: Civil War',2016],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],['Snowpiercer',2013],['Knives Out',2019],['The Gray Man',2022],['Lightyear',2022],['Ghosted',2023],['Fantastic Four',2005],['Materialists',2025])},
+  {kind:'a',name:'Chris Pratt',set:L(['Guardians of the Galaxy',2014],['Guardians of the Galaxy Vol. 2',2017],['Guardians of the Galaxy Vol. 3',2023],['The Guardians of the Galaxy Holiday Special',2022],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],['The Lego Movie',2014],['The Lego Movie 2: The Second Part',2019],['Passengers',2016],['The Super Mario Bros. Movie',2023],['Jurassic World',2015],['Moneyball',2011],['Zero Dark Thirty',2012])},
+  {kind:'a',name:'Zoe Saldaña',set:L(['Guardians of the Galaxy',2014],['Guardians of the Galaxy Vol. 2',2017],['Guardians of the Galaxy Vol. 3',2023],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],['Avatar',2009],['Star Trek',2009],['Star Trek Into Darkness',2013],['Avatar: The Way of Water',2022],['Emilia Pérez',2024])},
+  {kind:'a',name:'Hugh Jackman',set:L(['X-Men',2000],['X2',2003],['X-Men: Days of Future Past',2014],['The Wolverine',2013],['Logan',2017],['Deadpool & Wolverine',2024],['The Prestige',2006],['Les Misérables',2012],['Chappie',2015],['Prisoners',2013],['The Greatest Showman',2017],['X-Men Origins: Wolverine',2009])},
+  {kind:'a',name:'Tom Cruise',set:L(['Top Gun: Maverick',2022],['Edge of Tomorrow',2014],['Mission: Impossible – Fallout',2018],['Mission: Impossible – Dead Reckoning',2023],['Mission: Impossible – The Final Reckoning',2025],['Minority Report',2002],['A Few Good Men',1992],['Valkyrie',2008],['Tropic Thunder',2008],['Top Gun',1986],['Collateral',2004],['Jerry Maguire',1996])},
+  {kind:'a',name:'Harrison Ford',set:L(['Star Wars',1977],['The Empire Strikes Back',1980],['Return of the Jedi',1983],['Indiana Jones and the Temple of Doom',1984],['Blade Runner',1982],['Blade Runner 2049',2017],['The Fugitive',1993],['Witness',1985],['Captain America: Brave New World',2025],['Raiders of the Lost Ark',1981],['Indiana Jones and the Last Crusade',1989],['Air Force One',1997],['Star Wars: The Force Awakens',2015])},
+  {kind:'a',name:'Brad Pitt',set:L(['Inglourious Basterds',2009],['Bullet Train',2022],['Moneyball',2011],['Twelve Monkeys',1995],['Se7en',1995],['The Big Short',2015],['Megamind',2010],['Burn After Reading',2008],['Fight Club',1999],['F1',2025],['Once Upon a Time in Hollywood',2019],['Babylon',2022])},
+  {kind:'a',name:'Michael Keaton',set:L(['Batman',1989],['Batman Returns',1992],['Spider-Man: Homecoming',2017],['The Flash',2023],['Birdman or (The Unexpected Virtue of Ignorance)',2014],['Spotlight',2015],['Beetlejuice',1988],['Beetlejuice Beetlejuice',2024])},
+  {kind:'a',name:'Michael Fassbender',set:L(['X-Men: First Class',2011],['X-Men: Days of Future Past',2014],['The Killer',2023],['Inglourious Basterds',2009],['Prometheus',2012],['Steve Jobs',2015],['Alien: Covenant',2017])},
+  {kind:'a',name:'Jennifer Lawrence',set:L(['X-Men: First Class',2011],['X-Men: Days of Future Past',2014],['Passengers',2016],["Don't Look Up",2021],['The Hunger Games',2012],['Silver Linings Playbook',2012],['American Hustle',2013])},
+  {kind:'c',name:'Hoyte van Hoytema',set:L(['Interstellar',2014],['Oppenheimer',2023],['Tenet',2020],['Nope',2022],['The Odyssey',2026],['Dunkirk',2017],['Her',2013],['Ad Astra',2019],['Spectre',2015],['Tinker Tailor Soldier Spy',2011])},
+  {kind:'c',name:'Roger Deakins',set:L(['Blade Runner 2049',2017],['Sicario',2015],['Skyfall',2012],['Prisoners',2013],['No Country for Old Men',2007],['1917',2019],['The Shawshank Redemption',1994],['Fargo',1996],['True Grit',2010],['Empire of Light',2022],['The Assassination of Jesse James by the Coward Robert Ford',2007])},
+  {kind:'c',name:'Greig Fraser',set:L(['Dune',2021],['Dune: Part Two',2024],['The Batman',2022],['Zero Dark Thirty',2012],['The Creator',2023],['Vice',2018],['Rogue One',2016],['Lion',2016],['Let Me In',2010])},
+  {kind:'c',name:'Trent Opaloch',set:L(['Elysium',2013],['Chappie',2015],['Captain America: The Winter Soldier',2014],['Captain America: Civil War',2016],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],['District 9',2009],['The Electric State',2025])},
+  {kind:'c',name:'Henry Braham',set:L(['Guardians of the Galaxy Vol. 2',2017],['Guardians of the Galaxy Vol. 3',2023],['The Flash',2023],['Superman',2025],['The Suicide Squad',2021],['The Legend of Tarzan',2016])},
+  {kind:'s',name:'Marvel movies, every studio',test:f=>MARVEL.has(fkey(f.t,f.y))||/spider-man|x-men|deadpool|avengers|guardians of the galaxy|captain america|iron man|ant-man|doctor strange|black panther|wolverine|venom|fantastic (4|four)/i.test(f.t)||/^thor\b/i.test(f.t)},
+  {kind:'s',name:'Star Wars',test:f=>/star wars/i.test(f.t)||SW.has(fkey(f.t,f.y))},
+  {kind:'s',name:'DC movies, every studio',test:f=>/batman|superman|supermen|justice league|aquaman|wonder woman|suicide squad|shazam|green lantern|black adam|joker|injustice|supergirl|watchmen|constantine/i.test(f.t)||f.t==='The Flash'||f.t==='Blue Beetle'},
+  {kind:'s',name:'Harry Potter',test:f=>/^harry potter/i.test(f.t)},
+  {kind:'s',name:'Japanese Godzilla',test:f=>/godzilla/i.test(f.t)&&!/kong/i.test(f.t)&&![1998,2014,2019].includes(f.y)},
+  {kind:'s',name:'Planet of the Apes reboot',test:f=>/planet of the apes/i.test(f.t)&&f.y>=2011},
+  {kind:'s',name:'Spider-Man films',feat:1,test:f=>/spider-man/i.test(f.t)},
+  {kind:'s',name:'Batman films',test:f=>/batman/i.test(f.t)},
+  {kind:'s',name:'MonsterVerse',test:f=>(/kong/i.test(f.t)&&f.y>=2017)||(/godzilla/i.test(f.t)&&[2014,2019].includes(f.y))}
+];
+
+/* Parse a Letterboxd RSS feed: raw XML, or text copied from a browser's XML view */
+function parseFeed(text){
+  const src=String(text||''),out=[];
+  const blocks=src.match(/<item\b[\s\S]*?<\/item>/g)||[];
+  const dec=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(+n)).replace(/&amp;/g,'&');
+  const tag=(b,name)=>{
+    const m=b.match(new RegExp('<'+name.replace(':','\\:')+'\\b[^>]*>([\\s\\S]*?)</'+name.replace(':','\\:')+'>'));
+    if(!m)return '';
+    const v=m[1].trim(),cd=v.match(/^<!\[CDATA\[([\s\S]*?)\]\]>$/);
+    return cd?cd[1]:dec(v);
+  };
+  for(const b of blocks){
+    const title=tag(b,'letterboxd:filmTitle');
+    if(!title)continue;
+    const guid=tag(b,'guid'),link=tag(b,'link');
+    if(/letterboxd-list-/.test(guid)||/\/list\//.test(link))continue;
+    let desc=tag(b,'description');
+    if(/&lt;p/i.test(desc))desc=dec(desc);
+    const body=desc.replace(/<p>\s*<img[^>]*>\s*<\/p>/gi,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+    const hasReview=!/^letterboxd-watch-/.test(guid)&&!!body&&!/^Watched on [^.]*\.?$/.test(body);
+    const pubRaw=tag(b,'pubDate'),pd=new Date(pubRaw),watched=tag(b,'letterboxd:watchedDate');
+    const pub=isNaN(pd)?watched:[pd.getFullYear(),String(pd.getMonth()+1).padStart(2,'0'),String(pd.getDate()).padStart(2,'0')].join('-');
+    const r=tag(b,'letterboxd:memberRating');
+    const id=(guid||link).replace(/^https?:\/\/[^/]+\//,'').replace(/[^A-Za-z0-9_-]+/g,'-').slice(0,180);
+    if(!id)continue;
+    out.push({id,guid,link:/^https:\/\//.test(link)?link:'',title,year:Number(tag(b,'letterboxd:filmYear'))||0,
+      rating:r===''?null:Number(r),watched,rewatch:tag(b,'letterboxd:rewatch')==='Yes'?'Yes':'',
+      pub,pubRaw,ts:isNaN(pd)?0:pd.getTime(),hasReview,desc:desc.slice(0,60000)});
+  }
+  return out;
+}
+
+/* Merge base data with saved feed entries into every figure the page shows */
+function compute(base,entries){
+  const films=new Map();
+  let latest='';
+  for(const [t,y,r,d] of base.films){films.set(fkey(t,y),{t,y,r,d});if(d>latest)latest=d;}
+  const sorted=entries.slice().sort((a,b)=>(a.ts||0)-(b.ts||0)||String(a.pub).localeCompare(String(b.pub)));
+  for(const e of sorted){
+    if(e.pub>latest)latest=e.pub;
+    if(e.rating===null||e.rating===undefined||isNaN(e.rating))continue;
+    const k=fkey(e.title,e.year),cur=films.get(k);
+    if(!cur)films.set(k,{t:e.title,y:e.year,r:e.rating,d:e.pub});
+    else if(cur.r!==e.rating&&e.pub>=cur.d){cur.r=e.rating;cur.d=e.pub;}
+  }
+  const all=[...films.values()];
+  const n=all.length,avg=n?all.reduce((s,f)=>s+f.r,0)/n:0;
+  const steps=[0.5,1,1.5,2,2.5,3,3.5,4,4.5,5];
+  const hist=steps.map(s=>({s,c:all.filter(f=>f.r===s).length}));
+  const baseKeys=new Map();
+  for(const [t,y,w] of base.reviewKeys){const k=fkey(t,y)+'|'+w;baseKeys.set(k,(baseKeys.get(k)||0)+1);}
+  const feedKeys=new Map();
+  for(const e of entries)if(e.hasReview){const k=fkey(e.title,e.year)+'|'+e.watched;feedKeys.set(k,(feedKeys.get(k)||0)+1);}
+  let extra=0;for(const [k,c] of feedKeys)extra+=Math.max(0,c-(baseKeys.get(k)||0));
+  const groups=GROUPS.map(g=>{
+    const fs=all.filter(f=>g.set?g.set.has(fkey(f.t,f.y)):g.test(f)).sort((a,b)=>a.r-b.r||a.t.localeCompare(b.t));
+    return {kind:g.kind,feat:!!g.feat,name:g.name,films:fs,avg:fs.length?fs.reduce((s,f)=>s+f.r,0)/fs.length:null};
+  }).filter(g=>g.films.length>=4||(g.films.length===3&&g.avg>4)).sort((a,b)=>b.avg-a.avg||b.films.length-a.films.length);
+  const DEC=[['Before 1960','pre-60',0,1959],['1960s','60s',1960,1969],['1970s','70s',1970,1979],['1980s','80s',1980,1989],['1990s','90s',1990,1999],['2000s','00s',2000,2009],['2010s','10s',2010,2019],['2020s','20s',2020,2099]];
+  const decades=DEC.map(([label,short,a,b])=>{const fs=all.filter(f=>f.y>=a&&f.y<=b);return {label,short,a,b,n:fs.length,avg:fs.length?fs.reduce((s,f)=>s+f.r,0)/fs.length:null}}).filter(d=>d.n);
+  return {decades,films:all,count:n,avg,five:all.filter(f=>f.r===5).length,reviews:base.reviewCount+extra,hist,groups,latest};
+}
+if(typeof module!=='undefined')module.exports={parseFeed,compute,GROUPS};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate=s=>{const d=new Date(String(s).slice(0,10)+'T12:00:00');return isNaN(d)?String(s||'—'):d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+const KIND={d:'Director',a:'Actor',c:'Cinematographer',s:'Series'};
+const stars=r=>'★'.repeat(Math.floor(r))+(r%1?'½':'');
+let entries=new Map(),db=null,busy=false;
+
+let lastDec=[],lastR=null,FILTER=null,REV=null,revLoading=false;
+const loadRev=()=>{if(REV||revLoading)return;revLoading=true;fetch('reviews.json').then(r=>r.json()).then(j=>{REV=j}).catch(()=>{REV={}}).finally(()=>{if($('fdet').open)renderFilms()})};
+const htmlText=h=>{const d=new DOMParser().parseFromString('<body>'+String(h||'').replace(/<p>\s*<img[^>]*>\s*<\/p>/gi,'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/p>/gi,'\n\n')+'</body>','text/html');return d.body.textContent.replace(/\n{3,}/g,'\n\n').trim()};
+function reviewsOf(f){
+  const k=fkey(f.t,f.y),out=((REV&&REV[k])||[]).map(e=>({w:e[0],r:e[1],rw:e[2],x:e[3]}));
+  for(const e of entries.values()){if(!e.hasReview||fkey(e.title,e.year)!==k)continue;const x=htmlText(e.desc);
+    if(!out.some(o=>o.w===e.watched&&o.x.slice(0,30)===x.slice(0,30)))out.push({w:e.watched,r:e.rating,rw:e.rewatch==='Yes'?1:0,x})}
+  return out.sort((a,b)=>String(b.w).localeCompare(String(a.w)));
+}
+function resolve(spec){
+  const R=lastR,v=spec.v;
+  if(spec.t==='rating'){const s=+v;return [stars(s),R.films.filter(f=>f.r===s)]}
+  if(spec.t==='decade'){const d=R.decades.find(d=>d.label===v);return [v,d?R.films.filter(f=>f.y>=d.a&&f.y<=d.b):[]]}
+  if(spec.t==='group'){const g=R.groups.find(g=>g.name===v);return [v,g?g.films:[]]}
+  if(spec.t==='genre'){const L=window.LG;return [L?L.name(v):v,L?R.films.filter(f=>L.genreOf(f.t,f.y)===v):[]]}
+  return ['All films',R.films];
+}
+function renderFilms(){
+  if(!lastR)return;loadRev();
+  const [label,list]=resolve(FILTER||{t:'all'});
+  const fs=list.slice().sort((a,b)=>b.r-a.r||a.t.localeCompare(b.t));
+  $('flab').textContent=label+' · '+fs.length+(fs.length===1?' film':' films');
+  $('fclear').hidden=!FILTER;
+  $('flist').innerHTML=fs.map(f=>{const rv=REV?reviewsOf(f):[];
+    return '<div class="fr"><span class="ft">'+esc(f.t)+'<small>'+f.y+'</small></span><span class="fs" aria-label="'+f.r+' stars">'+stars(f.r)+'</span>'+
+      rv.map(e=>'<div class="rv"><span class="rd">'+esc(fmtDate(e.w))+(e.rw?' · rewatch':'')+(e.r!=null&&e.r!==f.r?' · '+stars(e.r):'')+'</span><p>'+esc(e.x)+'</p></div>').join('')+'</div>'}).join('')||'<p class="meta">No films</p>';
+}
+function markSel(){const key=FILTER?FILTER.t+':'+FILTER.v:'';document.querySelectorAll('[data-f]').forEach(el=>el.classList.toggle('sel',!!key&&el.getAttribute('data-f')===key))}
+function setFilter(spec){FILTER=spec.t==='all'?null:spec;$('fdet').open=true;renderFilms();markSel();$('films').scrollIntoView({behavior:'smooth',block:'start'})}
+window.profileFilter=setFilter;
+const fromEl=el=>{const s=el.getAttribute('data-f'),i=s.indexOf(':');return {t:s.slice(0,i),v:s.slice(i+1)}};
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-f]');if(el)setFilter(fromEl(el));const p=e.target.closest&&e.target.closest('.rv p');if(p)p.parentNode.classList.toggle('open')});
+document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('[data-f]');if(el&&(e.key==='Enter'||e.key===' ')&&e.target===el){e.preventDefault();setFilter(fromEl(el))}});
+$('fdet').addEventListener('toggle',()=>{if($('fdet').open)renderFilms()});
+$('fclear').addEventListener('click',()=>{FILTER=null;renderFilms();markSel()});
+function drawDec(){
+  const el=$('decfig'),D=lastDec;if(!D.length)return;
+  const W=Math.max(280,el.clientWidth||480),H=240,pl=34,pr=10,pt=24,pb=30,narrow=W<440;
+  const y=v=>pt+(4-Math.max(2.5,Math.min(4,v)))/1.5*(H-pt-pb),x=i=>pl+(i+0.5)*(W-pl-pr)/D.length;
+  const maxN=Math.max(...D.map(d=>d.n)),rad=n=>4+Math.sqrt(n/maxN)*(narrow?10:14);
+  let g='';
+  for(const v of [3,4])g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'" style="stroke:var(--line)" stroke-width="0.75"/><text x="'+(pl-8)+'" y="'+(y(v)+4)+'" text-anchor="end" style="fill:var(--mut);font:12px Inter,sans-serif">'+v+'★</text>';
+  g+='<polyline fill="none" stroke="currentColor" stroke-width="1.5" points="'+D.map((d,i)=>x(i).toFixed(1)+','+y(d.avg).toFixed(1)).join(' ')+'"/>';
+  D.forEach((d,i)=>{const cx=x(i),cy=y(d.avg),r=rad(d.n);
+    g+='<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="currentColor" style="stroke:var(--bg)" stroke-width="2" data-f="decade:'+esc(d.label)+'" data-tip="'+esc(d.label+': '+d.avg.toFixed(2)+'★ average across '+d.n+(d.n===1?' film':' films'))+'"/>';
+    g+='<text x="'+cx.toFixed(1)+'" y="'+(H-pb+20)+'" text-anchor="middle" style="fill:var(--mut);font:'+(narrow?12:13)+'px Inter,sans-serif">'+esc(d.short)+'</text>';
+});
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" style="display:block;width:100%;height:auto;color:var(--ink)">'+g+'</svg>';
+}
+if(window.ResizeObserver){const decRO=new ResizeObserver(()=>drawDec());decRO.observe($("decfig"))}
+function render(){
+  const R=compute(BASE,[...entries.values()]);
+  lastR=R;window.profileFilms=R.films;if(window.drawLogogram)window.drawLogogram(R.films);
+  $('k-films').textContent=R.count;
+  $('k-avg').textContent=R.avg.toFixed(2);
+  $('k-five').textContent=R.five;
+  $('k-rev').textContent=R.reviews;
+  $('thru').textContent=fmtDate(R.latest);
+  const last=[...entries.values()].reduce((m,e)=>e.savedAt>m?e.savedAt:m,'');
+  $('saved').textContent=last?' · last updated '+fmtDate(last.slice(0,10)):'';
+  const max=Math.max(1,...R.hist.map(h=>h.c));
+  $('cols').innerHTML='<div class="nz"><b>neutral</b></div>'+R.hist.map(h=>'<div class="col'+(h.s>=3.5?' hi':'')+'" data-f="rating:'+h.s+'" tabindex="0" role="button" data-tip="'+h.c+' films at '+stars(h.s)+'"><span>'+h.c+'</span><i style="height:'+(h.c/max*170).toFixed(0)+'px"></i></div>').join('');
+  const x=r=>((r-0.5)/4.5*100).toFixed(2)+'%';
+  lastDec=R.decades;drawDec();
+  const hsh=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+  const row=(g,tag)=>{
+    const ap=(g.avg-0.5)/4.5*100,by={};
+    for(const f of g.films)(by[f.r]=by[f.r]||[]).push(f);
+    const tipFor=r=>{const fs=by[r].slice().sort((a,b)=>a.t.localeCompare(b.t));return stars(r)+' · '+fs.length+(fs.length===1?' film':' films')+'\n'+fs.map(f=>f.t+' ('+f.y+')').join('\n')};
+    const zones=Object.keys(by).map(Number).map(r=>{const c=(r-0.5)/4.5*100;return '<span class="cz" style="left:'+Math.max(0,c-5.56).toFixed(2)+'%;width:'+(Math.min(100,c+5.56)-Math.max(0,c-5.56)).toFixed(2)+'%" data-tip="'+esc(tipFor(r))+'"></span>'}).join('');
+    const dots=g.films.map(f=>{const h=hsh(f.t+'|'+f.y),jx=((h%997)/997-0.5)*3.2,jy=(((h>>>10)%991)/991-0.5)*11;
+      const xp=Math.min(100,Math.max(0,(f.r-0.5)/4.5*100+jx));
+      return '<button type="button" class="dot'+(f.r===5?' five':xp<=ap?' on':'')+'" style="left:'+xp.toFixed(2)+'%;margin-top:'+(jy-7).toFixed(1)+'px" data-tip="'+esc(tipFor(f.r))+'" aria-label="'+esc(f.t+', '+f.y+', '+f.r+' stars')+'"></button>'}).join('');
+    return '<div class="tvr" data-f="group:'+esc(g.name)+'" tabindex="0" role="button"><span class="nm">'+esc(g.name)+' <small>('+g.films.length+')</small>'+(tag?'<span class="tag">'+KIND[g.kind]+'</span>':'')+'</span><span class="tk"><span class="bar" style="width:'+ap.toFixed(2)+'%"></span>'+zones+dots+'</span><span class="v">'+g.avg.toFixed(2)+'</span></div>';
+  };
+  for(const k of 'dacs')$('tv-'+k).innerHTML=R.groups.filter(g=>g.kind===k).map(g=>row(g)).join('');
+  $('tv-feat').innerHTML=R.groups.filter(g=>g.feat).map(g=>row(g,1)).join('');
+  $('tvmore').textContent=$('tv-all').hidden?'Show everyone ('+R.groups.length+')':'Show only the highlights';
+  if($('fdet').open)renderFilms();markSel();
+  return R;
+}
+
+$('tvmore').addEventListener('click',()=>{const all=$('tv-all'),open=all.hidden;all.hidden=!open;$('tv-feat-wrap').hidden=open;$('tvmore').setAttribute('aria-expanded',String(open));render();if(!open)$('voices').scrollIntoView({behavior:'smooth',block:'start'})});
+
+/* tooltip */
+const tip=$('tip');
+let tipAt=null;
+const place=(text,b,key)=>{if(key&&key===tipAt&&!tip.hidden)return;tipAt=key||null;tip.textContent=text;tip.hidden=false;let l=b.left+b.width/2-tip.offsetWidth/2;l=Math.max(8,Math.min(l,innerWidth-tip.offsetWidth-8));let tp=b.top-tip.offsetHeight-8;if(tp<8)tp=b.bottom+8;tip.style.left=l+'px';tip.style.top=tp+'px'};
+const showTip=el=>{const t=el.closest('[data-tip]');if(!t){tip.hidden=true;tipAt=null;return}place(t.getAttribute('data-tip'),t.getBoundingClientRect(),t)};
+/* a voices track shows one steady box per rating cluster, anchored above the cluster */
+const trackTip=e=>{const tk=e.target.closest&&e.target.closest('.tk');if(!tk)return false;
+  let best=null,bd=1e9;for(const z of tk.querySelectorAll('.cz')){const r=z.getBoundingClientRect(),d=e.clientX<r.left?r.left-e.clientX:e.clientX>r.right?e.clientX-r.right:0;if(d<bd){bd=d;best=z}}
+  if(!best||bd>24){tip.hidden=true;tipAt=null;return true}
+  const zr=best.getBoundingClientRect(),tr=tk.getBoundingClientRect();
+  place(best.getAttribute('data-tip'),{left:zr.left,width:zr.width,top:tr.top,bottom:tr.bottom},best);return true};
+document.addEventListener('pointermove',e=>{if(!trackTip(e)&&!e.target.closest('[data-tip]')&&tipAt&&tipAt.classList&&tipAt.classList.contains('cz')){tip.hidden=true;tipAt=null}});
+document.addEventListener('pointerover',e=>{if(e.target.closest&&e.target.closest('.tk'))return;showTip(e.target)});
+document.addEventListener('focusin',e=>showTip(e.target));
+document.addEventListener('scroll',()=>{tip.hidden=true},{passive:true});
+
+/* update flow */
+const msg=(t,k)=>{const m=$('msg');m.textContent=t;m.className='msg'+(k?' '+k:'')};
+const panel=$('panel'),upd=$('upd');
+const openPanel=o=>{panel.hidden=!o;upd.setAttribute('aria-expanded',String(o))};
+upd.addEventListener('click',()=>openPanel(panel.hidden));
+$('close').addEventListener('click',()=>openPanel(false));
+const same=(a,b)=>a&&a.rating===b.rating&&a.desc===b.desc&&a.watched===b.watched&&a.rewatch===b.rewatch;
+
+async function ingest(text){
+  if(busy)return;
+  const got=parseFeed(text);
+  if(!got.length){msg("That didn't look like your Letterboxd feed. Open the feed link, select everything, copy it, and paste again.",'bad');return}
+  busy=true;msg('Reading '+got.length+' feed entries…');
+  const before=compute(BASE,[...entries.values()]);
+  const oldFilms=new Map(before.films.map(f=>[fkey(f.t,f.y),f.r]));
+  const fresh=got.filter(e=>!same(entries.get(e.id),e));
+  const now=new Date().toISOString();
+  let saved=true;
+  if(fresh.length){
+    if(db){
+      try{for(let i=0;i<fresh.length;i+=5)await Promise.all(fresh.slice(i,i+5).map(e=>db.collection('feed').doc(e.id).set({...e,savedAt:now})));}
+      catch(err){saved=false}
+    }else saved=false;
+    for(const e of fresh)entries.set(e.id,{...e,savedAt:now});
+  }
+  const after=render();
+  let added=0,changed=0;
+  for(const f of after.films){const k=fkey(f.t,f.y);if(!oldFilms.has(k))added++;else if(oldFilms.get(k)!==f.r)changed++}
+  const rev=after.reviews-before.reviews;
+  const parts=[added+(added===1?' new film':' new films'),changed+(changed===1?' rating change':' rating changes'),rev+(rev===1?' new review':' new reviews')];
+  const oldest=got.reduce((m,e)=>e.pub<m?e.pub:m,'9999');
+  const gap=oldest>before.latest?' Some entries may be missing: more than 50 logs since the last update. A full Letterboxd export would fill the gap.':'';
+  if(!fresh.length)msg('Already up to date. All '+got.length+' feed entries were here.'+gap,gap?'bad':'ok');
+  else msg('Updated: '+parts.join(', ')+'.'+(saved?'':' Shown until you close the page; the site adds new entries on its own each morning.')+gap,saved&&!gap?'ok':'bad');
+  $('paste').value='';busy=false;
+  if(fresh.length&&saved)openPanel(false);
+}
+document.addEventListener('paste',e=>{
+  const t=e.clipboardData&&e.clipboardData.getData('text/plain');
+  if(t&&(/<item[\s>]/.test(t)||/letterboxd:filmTitle/.test(t))){e.preventDefault();ingest(t)}
+});
+$('paste').addEventListener('input',e=>{const t=e.target.value;if(/<\/item>/.test(t))ingest(t)});
+const readFile=f=>f&&f.text().then(ingest);
+$('file').addEventListener('change',e=>readFile(e.target.files[0]));
+const drop=$('drop');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const f=e.dataTransfer.files[0];if(f)readFile(f);else ingest(e.dataTransfer.getData('text/plain'))});
+
+render();
+
+/* saved feed entries */
+(async()=>{
+  try{db=await claude.use('db')}catch(e){db=null}
+  if(!db)return;
+  const timer=setTimeout(()=>{if(!entries.size)$('saved').textContent=' · saved updates not reachable yet'},10000);
+  db.collection('feed').onSnapshot(snap=>{
+    if(!snap.metadata.fromCache)clearTimeout(timer);
+    const m=new Map();
+    for(const d of snap.docs){const v=d.data();if(v&&v.title)m.set(d.id,{...v,year:Number(v.year)||0,rating:v.rating===null||v.rating===undefined?null:Number(v.rating)})}
+    if(!busy){entries=m;render()}
+  },()=>{clearTimeout(timer);$('saved').textContent=' · saved updates unavailable'});
+})();
+}
+</script>
+<script>
+{
+const GEN=[
+ {k:'sf',name:'Science fiction',short:'Sci-fi'},
+ {k:'hero',name:'Superhero',short:'Superhero'},
+ {k:'act',name:'Action & adventure',short:'Action'},
+ {k:'thr',name:'Thriller & mystery',short:'Thriller'},
+ {k:'dra',name:'Drama & history',short:'Drama'},
+ {k:'mus',name:'Music & romance',short:'Music'},
+ {k:'com',name:'Comedy',short:'Comedy'},
+ {k:'fan',name:'Fantasy & family',short:'Fantasy'},
+ {k:'anim',name:'Animation',short:'Animation'},
+ {k:'doc',name:'Documentary',short:'Docs'}];
+const NS='http://www.w3.org/2000/svg',PI=Math.PI,TAU=2*PI;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stars=r=>'★'.repeat(Math.floor(r))+(r%1?'½':'');
+const half=r=>(r>=1?Math.floor(r):'')+(r%1?'½':'');
+const el=(tag,a={},kids)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(kids)for(const c of kids)e.appendChild(c);return e};
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
+const shuffle=(a,rand)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* per-genre numbers */
+function setFilms(list){GEN.forEach((g,i)=>{
+  g.i=i;g.arms=[];g.films=list.filter(f=>f.g===g);
+  g.n=g.films.length;g.out=g.films.filter(f=>f.r>=3.5).length;g.inn=g.films.filter(f=>f.r<=2).length;
+  g.avg=g.n?g.films.reduce((s,f)=>s+f.r,0)/g.n:0;g.five=g.films.filter(f=>f.r===5);
+});}
+const pct=(a,b)=>Math.round(a/b*100)+'%';
+
+/* shared ink filters */
+function defs(svg,id,sigma,box=[-500,-500,1000,1000]){
+  const d=el('defs'),B=`filterUnits="userSpaceOnUse" x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}"`;
+  /* ink: drops fuse (blur + hard alpha threshold), then edges wander slightly; crisp, no halo */
+  d.innerHTML=`<filter id="${id}-ink" ${B} color-interpolation-filters="sRGB">
+     <feGaussianBlur in="SourceGraphic" stdDeviation="${sigma}" result="b"/>
+     <feColorMatrix in="b" type="matrix" values="0 0 0 0 0.09 0 0 0 0 0.094 0 0 0 0 0.102 0 0 0 21 -9" result="g"/>
+     <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="3" seed="7" result="t"/>
+     <feDisplacementMap in="g" in2="t" scale="11" xChannelSelector="R" yChannelSelector="G" result="d"/>
+     <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="1" seed="9" result="t2"/>
+     <feDisplacementMap in="d" in2="t2" scale="1.4" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+  svg.appendChild(d);return d;
+}
+const arcPath=(r,a0,a1)=>{const x0=r*Math.cos(a0),y0=r*Math.sin(a0),x1=r*Math.cos(a1),y1=r*Math.sin(a1);return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${a1-a0>PI?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`};
+const arcPathRev=(r,a0,a1)=>{const x0=r*Math.cos(a0),y0=r*Math.sin(a0),x1=r*Math.cos(a1),y1=r*Math.sin(a1);return `M${x1.toFixed(1)} ${y1.toFixed(1)}A${r} ${r} 0 ${a1-a0>PI?1:0} 0 ${x0.toFixed(1)} ${y0.toFixed(1)}`};
+
+/* curved genre labels on a guide arc, sized in real pixels */
+function labels(svg,id,arcs){
+  const old=svg.querySelector('.labels');if(old)old.remove();
+  const scale=(svg.clientWidth||800)/1000,narrow=svg.clientWidth<520;
+  const fs=(narrow?13:15)/scale,RG=404,RB=420;
+  const g=el('g',{class:'labels'}),d=el('defs');g.appendChild(d);
+  arcs.forEach(({gen,a0,a1})=>{
+    g.appendChild(el('path',{class:'guide',d:arcPath(RG,a0+0.012,a1-0.012)}));
+    for(const a of [a0])g.appendChild(el('path',{class:'guide',d:`M${(RG-7)*Math.cos(a)} ${(RG-7)*Math.sin(a)}L${(RG+7)*Math.cos(a)} ${(RG+7)*Math.sin(a)}`}));
+    const ac=(a0+a1)/2,bottom=Math.sin(ac)>0.05,span=0.9;
+    const pid=`${id}-lp-${gen.k}`;
+    d.appendChild(el('path',{id:pid,d:bottom?arcPathRev(RB+fs*0.74,ac-span,ac+span):arcPath(RB,ac-span,ac+span)}));
+    const t=el('text',{class:'lab','data-k':gen.k,'font-size':fs.toFixed(1),tabindex:0,role:'button','aria-label':gen.name+', '+gen.n+' films'});
+    const tp=el('textPath',{href:'#'+pid,startOffset:'50%','text-anchor':'middle'});
+    const room=(a1-a0)*RB*0.98+fs*0.6,wd=t=>t.length*0.56*fs;
+    const full=!narrow&&wd(gen.name)<=room;
+    tp.textContent=full?gen.name:gen.short;
+    if(wd(tp.textContent+'  '+gen.n)<=room&&!narrow){const c=el('tspan',{class:'cnt','font-size':(fs*0.8).toFixed(1)});c.textContent='  '+gen.n;tp.appendChild(c)}
+    t.appendChild(tp);g.appendChild(t);
+  });
+  svg.appendChild(g);
+}
+
+/* ===== Logogram I: every film is a drop ===== */
+const R=218,STEP=42,STEPI=31,A0=150,DR=6.2,DRN=5.4,KS=16;
+const L1=[];
+/* curve families for the arms; shape carries no data, only distance along an arm does */
+const CURVES=[
+ (c,r)=>{const a=0.95+r()*0.5;return u=>a*u},                                  // steady arc
+ (c,r)=>{const a=2.4+r()*0.9;return u=>a*Math.pow(u,2.6)},                     // late hook
+ (c,r)=>{const a=1.25+r()*0.4;return u=>a*Math.sin(1.8*PI*u)*0.8},            // S-bend
+ (c,r)=>{const a=0.9+r()*0.4;return u=>a*(1-Math.pow(1-u,3))},               // early bend, then straight
+ (c,r)=>{const p=r()*TAU;return u=>0.42*Math.sin(TAU*1.4*u+p)-0.42*Math.sin(p)}   // nearly straight, slight wave
+];
+const SHAPES=(()=>{const r=rng(7781);let deal;
+  for(let tries=0;tries<200;tries++){
+    deal=shuffle([...Array(20)].map((_,i)=>i%CURVES.length),r);
+    let ok=true;for(let i=0;i<20;i++){const j=(i+2)%20;if(deal[i]===deal[j])ok=false}
+    if(ok)break}
+  return deal.map(t=>({f:CURVES[t](0,r),dir:r()<0.5?-1:1,sweep:(r()-0.5)*0.9,t}))})();
+function layout1(){
+  const rand=rng(20161111);
+  let a=-110*PI/180-PI/GEN.length;
+  for(const g of GEN){
+    const arc=TAU/GEN.length;g.a0=a;g.a1=a+arc;g.ac=a+arc/2;a+=arc;
+    const sgn=g.i%2?1:-1;
+    // neutral films ride the ring
+    const neu=shuffle(g.films.filter(f=>f.r===2.5||f.r===3),rand);
+    const band=neu.length*A0/(arc*R)*0.5;
+    neu.forEach((f,i)=>{const th=g.a0+arc*((i+0.5+(rand()-0.5)*0.7)/neu.length);const rr=R+(f.r===3?3:-3)+(rand()-0.5)*band;
+      f.th=th;f.px=rr*Math.cos(th);f.py=rr*Math.sin(th);f.sx=R*Math.cos(th);f.sy=R*Math.sin(th);f.k=0;L1.push(f)});
+    // arms: outward for 3.5+, inward for 2 and below
+    for(const inward of [false,true]){
+      const th0=g.ac+(inward?-0.2:0.13)*arc*sgn,r0=R;
+      const sh=SHAPES[g.i*2+(inward?1:0)],amp=inward?0.75:1;
+      const pts=[];let x=r0*Math.cos(th0),y=r0*Math.sin(th0);const base=(inward?th0+PI:th0)+sh.sweep*amp;
+      const st=inward?STEPI:STEP;
+      for(let s=0;s<=4*st+12;s++){const h=base+sh.dir*amp*sh.f(s/(4*st));pts.push([x,y,h]);x+=Math.cos(h);y+=Math.sin(h)}
+      const at=s=>pts[Math.max(0,Math.min(pts.length-1,Math.round(s)))];
+      const arm={pts,len:0,inward};(g.arms=g.arms||[]).push(arm);
+      for(let k=1;k<=4;k++){
+        const rating=inward?2.5-0.5*k:3+0.5*k;
+        const fs=shuffle(g.films.filter(f=>f.r===rating),rand),n=fs.length,W=n*A0/st;
+        fs.forEach((f,j)=>{
+          const u=n===1?0.5:0.1+0.8*halton(j+1,2),v=n===1?0.5:halton(j+1,3);
+          const s=(k-1)*st+u*st,b=(v-0.5)*W+(rand()-0.5)*2;arm.len=Math.max(arm.len,s);
+          const p=at(s);f.px=p[0]-Math.sin(p[2])*b;f.py=p[1]+Math.cos(p[2])*b;
+          const q=at(0);f.sx=q[0];f.sy=q[1];f.k=k;L1.push(f);
+        });
+      }
+    }
+  }
+}
+
+const g1=$('g1');
+const poly=ps=>'M'+ps.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')+'Z';
+/* ring width: each neutral film lays down the same ink as any other film, spread along the ring */
+let NEUF=[];const KH=A0/(KS*Math.sqrt(TAU));
+const ringW=a=>{let w=0;for(const f of NEUF){const d=(((a-f.th+PI)%TAU+TAU)%TAU-PI)*R;if(d>-4*KS&&d<4*KS)w+=KH*Math.exp(-d*d/(2*KS*KS))}return w};
+function draw1(){
+  defs(g1,'i1',4.2);
+  const ink=el('g');g1.appendChild(ink);
+  for(const g of GEN){
+    const wrap=el('g',{class:'gk',id:'i1-'+g.k});
+    const gr=el('g',{filter:'url(#i1-ink)',fill:'#17181A'});
+    const N=Math.ceil((g.a1-g.a0+0.04)/0.004),o=[],inn=[];
+    for(let j=0;j<=N;j++){const a=g.a0-0.02+j*(g.a1-g.a0+0.04)/N,w=ringW(a);o.push([(R+w/2)*Math.cos(a),(R+w/2)*Math.sin(a)]);inn.push([(R-w/2)*Math.cos(a),(R-w/2)*Math.sin(a)])}
+    gr.appendChild(el('path',{d:poly(o.concat(inn.reverse()))}));
+    // each arm is one tapering stroke of solid ink, fused with the films' drops
+    for(const a of g.arms){if(!a.len)continue;const L=Math.round(a.len),l=[],r=[];
+      for(let s=0;s<=L;s++){const p=a.pts[s],w=5.6+6.4*Math.pow(1-s/L,1.4);l.push([p[0]-Math.sin(p[2])*w/2,p[1]+Math.cos(p[2])*w/2]);r.push([p[0]+Math.sin(p[2])*w/2,p[1]-Math.cos(p[2])*w/2])}
+      gr.appendChild(el('path',{d:poly(l.concat(r.reverse()))}))}
+    for(const f of g.films){f.el=el('circle',{cx:f.px.toFixed(1),cy:f.py.toFixed(1),r:f.k?DR:DRN});gr.appendChild(f.el)}
+    wrap.appendChild(gr);ink.appendChild(wrap);
+  }
+  g1.appendChild(el('circle',{class:'pick',r:11,cx:0,cy:0,visibility:'hidden',id:'pick1'}));
+  labels(g1,'i1',GEN.map(gen=>({gen,a0:gen.a0,a1:gen.a1})));
+}
+
+/* ink being thrown outward from the ring, once */
+function animate(){if(reduced)return;
+  const T=1900,t0=performance.now(),ease=t=>1-Math.pow(1-t,3);
+  for(const f of L1)f.el.setAttribute('cx',f.sx),f.el.setAttribute('cy',f.sy);
+  const step=now=>{const t=Math.min(1,(now-t0)/T);
+    for(const f of L1){const d=f.k*0.07,e=ease(Math.max(0,Math.min(1,(t-d)/(1-0.28))));f.el.setAttribute('cx',(f.sx+(f.px-f.sx)*e).toFixed(1));f.el.setAttribute('cy',(f.sy+(f.py-f.sy)*e).toFixed(1))}
+    if(t<1)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+}
+
+/* highlight a genre in both logograms */
+let pinned=null;
+function hi(k){
+  for(const svg of [g1]){svg.classList.toggle('dim',!!k);for(const e of svg.querySelectorAll('.gk'))e.classList.toggle('on',!!k&&e.id.endsWith('-'+k));for(const t of svg.querySelectorAll('.lab'))t.classList.toggle('on',t.dataset.k===k)}
+}
+const pin=k=>{pinned=pinned===k?null:k;hi(pinned);if(pinned&&window.profileFilter)window.profileFilter({t:'genre',v:pinned})};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(t&&(t.classList.contains('gbtn')||t.closest('.lab')))pin(t.dataset.k||t.closest('.lab').dataset.k)});
+document.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('.lab');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pin(t.dataset.k)}});
+document.addEventListener('pointerover',e=>{const t=e.target.closest&&e.target.closest('.lab,.gbtn,#ledger tr[data-k]');if(t&&e.pointerType==='mouse')hi(t.dataset.k)});
+document.addEventListener('pointerout',e=>{const t=e.target.closest&&e.target.closest('.lab,.gbtn,#ledger tr[data-k]');if(t&&e.pointerType==='mouse')hi(pinned)});
+
+/* film tooltips */
+const tip=$('lgtip');
+const showTip=(html,x,y)=>{tip.innerHTML=html;tip.hidden=false;let l=x+14,t=y-tip.offsetHeight-12;if(l+tip.offsetWidth>innerWidth-8)l=x-tip.offsetWidth-14;if(t<8)t=y+16;tip.style.left=Math.max(8,l)+'px';tip.style.top=t+'px'};
+const hide=()=>{tip.hidden=true;$('pick1').setAttribute('visibility','hidden')};
+function hover(svg,list,X,Y,pick,radius,fallback){
+  return e=>{
+    if(e.target.closest('.lab')){hide();return}
+    const m=svg.getScreenCTM();if(!m)return;
+    const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());
+    const tol=Math.max(radius,16/((svg.clientWidth||800)/1000));
+    let best=null,bd=tol*tol;
+    for(const f of list){const dx=f[X]-p.x,dy=f[Y]-p.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=f}}
+    const pk=$(pick);
+    if(best){pk.setAttribute('cx',best[X]);pk.setAttribute('cy',best[Y]);pk.setAttribute('visibility','visible');
+      showTip(`<b>${esc(best.t)}</b> (${best.y})<br>${stars(best.r)} · ${esc(best.g.name)}`,e.clientX,e.clientY);return}
+    pk.setAttribute('visibility','hidden');
+    const g=fallback&&fallback(p);
+    if(g)showTip(`<b>${esc(g.name)}</b> · ${g.n} films · average ${g.avg.toFixed(2)}★<br>${pct(g.out,g.n)} above neutral · ${pct(g.inn,g.n)} below`,e.clientX,e.clientY);else tip.hidden=true;
+  }
+}
+const genreAt=(p,key0)=>{const r=Math.hypot(p.x,p.y);if(r<110||r>400)return null;const a=Math.atan2(p.y,p.x);return GEN.find(g=>{const d=((a-g.a0)%TAU+TAU)%TAU;return d<g.a1-g.a0})};
+const h1=hover(g1,L1,'px','py','pick1',9,p=>genreAt(p,'a0'));
+g1.addEventListener('pointermove',h1);g1.addEventListener('pointerdown',h1);g1.addEventListener('pointerleave',hide);
+addEventListener('scroll',hide,{passive:true});
+
+/* keep labels at real pixel size */
+let lw1=0;
+const ro=new ResizeObserver(()=>{
+  if(Math.abs(g1.clientWidth-lw1)>4){lw1=g1.clientWidth;labels(g1,'i1',GEN.map(gen=>({gen,a0:gen.a0,a1:gen.a1})));hi(pinned)}
+});
+ro.observe(g1);
+
+/* live data from the profile: every rated film with a genre becomes a drop */
+const GMAP={"300|2006":"act","aknightstale|2001":"act","bullettrain|2022":"act","bahubalithebeginning|2015":"act","fastfive|2011":"act","furiosaamadmaxsaga|2024":"act","ghosted|2023":"act","hanna|2011":"act","indianajonesandthetempleofdoom|1984":"act","johnwick|2014":"act","kingsmanthesecretservice|2014":"act","missionimpossibledeadreckoning|2023":"act","missionimpossiblefallout|2018":"act","missionimpossiblethefinalreckoning|2025":"act","moonraker|1979":"act","mrmrssmith|2005":"act","onhermajestyssecretservice|1969":"act","onebattleafteranother|2025":"act","playdirty|2025":"act","pointbreak|1991":"act","rrr|2022":"act","skyfall|2012":"act","speedracer|2008":"act","theaccountant|2016":"act","thefallguy|2024":"act","thegrayman|2022":"act","thelostworld|1960":"act","themanfromsnowyriver|1982":"act","themanfromuncle|2015":"act","themeg|2018":"act","therock|1996":"act","topgunmaverick|2022":"act","abugslife|1998":"anim","arthurchristmas|2011":"anim","brotherbear|2003":"anim","cyberpunkedgerunners|2022":"anim","elemental|2023":"anim","fantasticmrfox|2009":"anim","flow|2024":"anim","freebirds|2013":"anim","ghostintheshell|1995":"anim","iceage|2002":"anim","insideout2|2024":"anim","isleofdogs|2018":"anim","kpopdemonhunters|2025":"anim","klaus|2019":"anim","lightyear|2022":"anim","madagascar|2005":"anim","madagascarescape2africa|2008":"anim","megamind|2010":"anim","megamindvsthedoomsyndicate|2024":"anim","monstersvsaliens|2009":"anim","piper|2016":"anim","pussinbootsthelastwish|2022":"anim","rango|2011":"anim","ratatouille|2007":"anim","spiritstallionofthecimarron|2002":"anim","tarzan|1999":"anim","theemperorsnewgroove|2000":"anim","thegooddinosaur|2015":"anim","theincredibles|2004":"anim","theirongiant|1999":"anim","thelegomovie|2014":"anim","thelegomovie2thesecondpart|2019":"anim","thelegoninjagomovie|2017":"anim","themitchellsvsthemachines|2021":"anim","theprinceofegypt|1998":"anim","thesupermariobrosmovie|2023":"anim","thewildrobot|2024":"anim","treasureplanet|2002":"anim","walle|2008":"anim","asteroidcity|2023":"com","barbie|2023":"com","bridesmaids|2011":"com","burnafterreading|2008":"com","clue|1985":"com","cruella|2021":"com","cunkonbritain|2018":"com","dontlookup|2021":"com","drstrangeloveorhowilearnedtostopworryingandlovethebomb|1964":"com","fletch|1985":"com","freeguy|2021":"com","groundhogday|1993":"com","hitman|2023":"com","hundredsofbeavers|2022":"com","idiocracy|2006":"com","johnmulaneybabyj|2023":"com","jojorabbit|2019":"com","mikenicknickalice|2026":"com","moonrisekingdom|2012":"com","officespace|1999":"com","popstarneverstopneverstopping|2016":"com","repoman|1984":"com","saveyourselves|2020":"com","schoolofrock|2003":"com","seehowtheyrun|2022":"com","spy|2015":"com","thedeathofstalin|2017":"com","thedevilwearsprada|2006":"com","thefrenchdispatchofthelibertykansaseveningsun|2021":"com","theniceguys|2016":"com","theunbearableweightofmassivetalent|2022":"com","tropicthunder|2008":"com","aglitchinthematrix|2021":"doc","atriptoinfinity|2022":"doc","aliensonthemoonthetruthexposed|2014":"doc","behindthecurve|2018":"doc","fireoflove|2022":"doc","freesolo|2018":"doc","jodorowskysdune|2013":"doc","theinventoroutforbloodinsiliconvalley|2019":"doc","12angrymen|1957":"dra","127hours|2010":"dra","afewgoodmen|1992":"dra","ahiddenlife|2019":"dra","amancalledotto|2022":"dra","air|2023":"dra","allthepresidentsmen|1976":"dra","betterlucktomorrow|2002":"dra","blackberry|2023":"dra","conclave|2024":"dra","dallasbuyersclub|2013":"dra","danceswithwolves|1990":"dra","dumbmoney|2023":"dra","firstman|2018":"dra","fullmetaljacket|1987":"dra","inglouriousbasterds|2009":"dra","itsawonderfullife|1946":"dra","ladybird|2017":"dra","leavenotrace|2018":"dra","manchesterbythesea|2016":"dra","margincall|2011":"dra","mollysgame|2017":"dra","moneyball|2011":"dra","napoleon|2023":"dra","octobersky|1999":"dra","oppenheimer|2023":"dra","soundofmetal|2019":"dra","tetris|2023":"dra","thebigshort|2015":"dra","thehurtlocker|2008":"dra","theidesofmarch|2011":"dra","theking|2019":"dra","themonumentsmen|2014":"dra","thesocialnetwork|2010":"dra","thewomanking|2022":"dra","valkyrie|2008":"dra","vice|2018":"dra","harrypotterandthechamberofsecrets|2002":"fan","harrypotterandthedeathlyhallowspart1|2010":"fan","harrypotterandthedeathlyhallowspart2|2011":"fan","harrypotterandthegobletoffire|2005":"fan","harrypotterandthehalfbloodprince|2009":"fan","harrypotterandtheorderofthephoenix|2007":"fan","harrypotterandtheprisonerofazkaban|2004":"fan","noah|2014":"fan","spykids|2001":"fan","spykids2theislandoflostdreams|2002":"fan","superbabiesbabygeniuses2|2004":"fan","thechroniclesofnarniaprincecaspian|2008":"fan","thechroniclesofnarniathelionthewitchandthewardrobe|2005":"fan","thegreenknight|2021":"fan","theodyssey|2026":"fan","theprincessdiaries|2001":"fan","thesorcerersapprentice|2010":"fan","antman|2015":"hero","aquaman|2018":"hero","avengersendgame|2019":"hero","avengersinfinitywar|2018":"hero","batman|1966":"hero","batman|1989":"hero","batmanbeyondreturnofthejoker|2000":"hero","batmanreturns|1992":"hero","batmanthedarkknightreturnspart1|2012":"hero","batmanthedarkknightreturnspart2|2013":"hero","blackadam|2022":"hero","blackpantherwakandaforever|2022":"hero","captainamericabravenewworld|2025":"hero","captainamericacivilwar|2016":"hero","captainamericathefirstavenger|2011":"hero","captainamericathewintersoldier|2014":"hero","deadpoolwolverine|2024":"hero","doctorstrangeinthemultiverseofmadness|2022":"hero","eternals|2021":"hero","greenlantern|2011":"hero","guardiansofthegalaxy|2014":"hero","guardiansofthegalaxyvol2|2017":"hero","guardiansofthegalaxyvol3|2023":"hero","injustice|2021":"hero","ironman|2008":"hero","ironman2|2010":"hero","ironman3|2013":"hero","justiceleaguedarkapokolipswar|2020":"hero","kraventhehunter|2024":"hero","logan|2017":"hero","reignofthesupermen|2019":"hero","shangchiandthelegendofthetenrings|2021":"hero","spiderman|2002":"hero","spiderman2|2004":"hero","spiderman3|2007":"hero","spidermanacrossthespiderverse|2023":"hero","spidermanbrandnewday|2026":"hero","spidermanhomecoming|2017":"hero","spidermanintothespiderverse|2018":"hero","spidermannowayhome|2021":"hero","superman|1978":"hero","superman|2025":"hero","supermanii|1980":"hero","supermanredson|2020":"hero","theamazingspiderman2|2014":"hero","theavengers|2012":"hero","thebatman|2022":"hero","thedeathofsuperman|2018":"hero","thefantastic4firststeps|2025":"hero","theflash|2023":"hero","theguardiansofthegalaxyholidayspecial|2022":"hero","thelegobatmanmovie|2017":"hero","thewolverine|2013":"hero","thorloveandthunder|2022":"hero","thunderbolts|2025":"hero","xmen|2000":"hero","xmendaysoffuturepast|2014":"hero","xmenfirstclass|2011":"hero","x2|2003":"hero","zacksnydersjusticeleague|2021":"hero","betterman|2024":"mus","crazyrichasians|2018":"mus","crazystupidlove|2011":"mus","eternalsunshineofthespotlessmind|2004":"mus","flymetothemoon|2024":"mus","lalaland|2016":"mus","lesmiserables|2012":"mus","michael|2026":"mus","once|2007":"mus","ryelane|2023":"mus","singstreet|2016":"mus","theillusionist|2006":"mus","thesoundofmusic|1965":"mus","wicked|2024":"mus","wickedforgood|2025":"mus","2001aspaceodyssey|1968":"sf","aiartificialintelligence|2001":"sf","arq|2016":"sf","aniara|2018":"sf","annihilation|2018":"sf","archive|2020":"sf","arrival|2016":"sf","atlas|2024":"sf","automata|2014":"sf","avatar|2009":"sf","bladerunner|1982":"sf","bladerunner2049|2017":"sf","chappie|2015":"sf","childhoodsend|2015":"sf","childrenofmen|2006":"sf","closeencountersofthethirdkind|1977":"sf","code8|2019":"sf","coherence|2013":"sf","colossustheforbinproject|1970":"sf","contact|1997":"sf","dawnoftheplanetoftheapes|2014":"sf","deepimpact|1998":"sf","disclosureday|2026":"sf","dune|2021":"sf","duneparttwo|2024":"sf","edgeoftomorrow|2014":"sf","elysium|2013":"sf","escapefromnewyork|1981":"sf","europareport|2013":"sf","everythingeverywhereallatonce|2022":"sf","exmachina|2015":"sf","finch|2021":"sf","gattaca|1997":"sf","godzilla|1954":"sf","godzillaminusone|2023":"sf","godzillavskong|2021":"sf","godzillakongthenewempire|2024":"sf","gravity|2013":"sf","greenland|2020":"sf","highlife|2018":"sf","iamlegend|2007":"sf","iammother|2019":"sf","irobot|2004":"sf","intime|2011":"sf","independenceday|1996":"sf","interstellar|2014":"sf","junge|2023":"sf","jumper|2008":"sf","jupiterascending|2015":"sf","jurassicpark|1993":"sf","kingdomoftheplanetoftheapes|2024":"sf","kongskullisland|2017":"sf","logansrun|1976":"sf","lucy|2014":"sf","minorityreport|2002":"sf","monsters|2010":"sf","moon|2009":"sf","morgan|2016":"sf","nope|2022":"sf","pacificrim|2013":"sf","passengers|2016":"sf","predatorbadlands|2025":"sf","predestination|2014":"sf","prey|2022":"sf","primer|2004":"sf","projecthailmary|2026":"sf","rebelmoonpartoneachildoffire|2023":"sf","rebelmoonparttwothescargiver|2024":"sf","returnofthejedi|1983":"sf","riseoftheplanetoftheapes|2011":"sf","robotfrank|2012":"sf","serenity|2005":"sf","shingodzilla|2016":"sf","silentrunning|1972":"sf","snowpiercer|2013":"sf","solaris|1972":"sf","sourcecode|2011":"sf","spaceman|2024":"sf","stalker|1979":"sf","startrek|2009":"sf","startrekintodarkness|2013":"sf","starwars|1977":"sf","starwarstheriseofskywalker|2019":"sf","starshiptroopers|1997":"sf","sunshine|2007":"sf","super8|2011":"sf","tronares|2025":"sf","tronlegacy|2010":"sf","tau|2018":"sf","tenet|2020":"sf","terminator2judgmentday|1991":"sf","terminatordarkfate|2019":"sf","theandromedastrain|1971":"sf","thecolony|2021":"sf","thecreator|2023":"sf","theempirestrikesback|1980":"sf","thefifthelement|1997":"sf","thehungergamestheballadofsongbirdssnakes|2023":"sf","themachine|2013":"sf","themanwhofelltoearth|1976":"sf","themanfromearth|2007":"sf","themartian|2015":"sf","thematrix|1999":"sf","themidnightsky|2020":"sf","theomegaman|1971":"sf","thequietearth|1985":"sf","thesignal|2014":"sf","theterminator|1984":"sf","thevastofnight|2019":"sf","transformersriseofthebeasts|2023":"sf","tron|1982":"sf","twelvemonkeys|1995":"sf","upgrade|2018":"sf","vforvendetta|2005":"sf","valerianandthecityofathousandplanets|2017":"sf","warfortheplanetoftheapes|2017":"sf","wargames|1983":"sf","westworld|1973":"sf","10cloverfieldlane|2016":"thr","ahouseofdynamite|2025":"thr","aquietplacepartii|2020":"thr","aquietplacedayone|2024":"thr","capricornone|1977":"thr","glassonion|2022":"thr","hellorhighwater|2016":"thr","jaws|1975":"thr","kimi|2022":"thr","knivesout|2019":"thr","memento|2000":"thr","murderontheorientexpress|2017":"thr","nocountryforoldmen|2007":"thr","northbynorthwest|1959":"thr","parasite|2019":"thr","prisoners|2013":"thr","se7en|1995":"thr","sharper|2023":"thr","sicario|2015":"thr","theabominablesnowman|1957":"thr","theconversation|1974":"thr","thefugitive|1993":"thr","thegirlwiththedragontattoo|2011":"thr","thekiller|2023":"thr","themenu|2022":"thr","theprestige|2006":"thr","therip|2026":"thr","thesilenceofthelambs|1991":"thr","thesixthsense|1999":"thr","thetalentedmrripley|1999":"thr","wakeupdeadman|2025":"thr","windriver|2017":"thr","witness|1985":"thr","zerodarkthirty|2012":"thr","zodiac|2007":"thr"};
+const normT=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+const BYK=Object.fromEntries(GEN.map(g=>[g.k,g]));
+let first=true,lastSig='';
+window.LG={genreOf:(t,y)=>GMAP[normT(t)+'|'+y],name:k=>BYK[k]?BYK[k].name:k};
+window.drawLogogram=films=>{
+  const list=[];let miss=0;
+  for(const f of films){const k=GMAP[normT(f.t)+'|'+f.y];if(k)list.push({t:f.t,y:f.y,r:f.r,g:BYK[k]});else miss++}
+  const sig=list.map(f=>f.t+f.y+f.r).join('|')+miss;
+  if(sig===lastSig)return;lastSig=sig;
+  setFilms(list);L1.length=0;g1.innerHTML='';layout1();NEUF=L1.filter(f=>!f.k);draw1();
+  if(first){animate();first=false}
+  hi(pinned);lw1=g1.clientWidth;
+  g1.setAttribute('aria-label','Logogram of '+list.length+' rated films in ten genres. Outward arms are films rated 3.5 stars or more, the ring is neutral, inward drips are 2 stars or less.');
+  $('lgmiss').textContent=miss?miss+(miss===1?' new film':' new films')+' awaiting a genre':'';
+};
+if(window.profileFilms)window.drawLogogram(window.profileFilms);
+
+}
+</script>
+</body>
+</html>

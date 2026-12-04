@@ -1,0 +1,55 @@
+name: Update from Letterboxd
+
+on:
+  schedule:
+    - cron: "17 10 * * *"   # every day around 5-6am Eastern
+  workflow_dispatch:         # "Run workflow" button on the Actions tab
+  push:
+    branches: [main]
+    paths: ["data/**", "src/**", "tools/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Merge the Letterboxd RSS feed into the data files
+        id: feed
+        continue-on-error: true
+        run: >
+          python tools/update_from_rss.py
+          --feed https://letterboxd.com/absolutedeanius/rss/
+          --ratings data/ratings.csv --reviews data/reviews.csv
+          --out-ratings data/ratings.csv --out-reviews data/reviews.csv
+
+      - name: Build the page
+        run: python tools/build_site.py | tee build.log
+
+      - name: Commit if anything changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data index.html reviews.json
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "Update from Letterboxd ($(date -u +%Y-%m-%d))"
+            git push
+          fi
+
+      - name: Report a failed feed download
+        if: steps.feed.outcome == 'failure'
+        run: |
+          echo "::warning::The Letterboxd feed could not be read today. The page was rebuilt from the existing data."
