@@ -28,17 +28,7 @@ h1{margin:0;font-size:clamp(40px,7vw,72px);line-height:1.02;text-wrap:balance}
 .btn.ghost{background:transparent;color:var(--ink)}
 .btn:focus-visible,.dot:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
 .meta{font-size:14px;color:var(--mut)}
-.msg{margin:0;font-size:15px;max-width:70ch}.msg:empty{display:none}.msg.ok{color:var(--teal)}.msg.bad{color:#9B3B22}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;max-width:760px;margin:6px auto 0;text-align:left;display:flex;flex-direction:column;gap:12px}
-.panel[hidden]{display:none}
-.panel ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
-.panel a{color:var(--ink);text-decoration-color:var(--teal);text-underline-offset:3px;font-weight:500}
-kbd{font:13px Inter,sans-serif;border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--bg)}
-.drop{border:1px dashed var(--line);border-radius:12px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.drop.over{border-color:var(--teal);background:var(--neutral)}
-.drop textarea{flex:1 1 260px;min-height:44px;font:16px Inter,sans-serif;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);resize:vertical}
-.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
-.glass{background:radial-gradient(ellipse 62% 58% at 50% 50%,#FCFCFA 0%,#F3F3F0 42%,rgba(230,230,225,0) 100%);padding:clamp(8px,2vw,24px) 0}
+.glass{padding:clamp(8px,2vw,24px) 0}
 .lfig{position:relative;width:min(100%,860px);aspect-ratio:1/1;margin:0 auto}
 .lfig>svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
 .lgmiss{text-align:center;font-size:14px;color:var(--mut);margin:4px 0 0}.lgmiss:empty{display:none}
@@ -117,23 +107,7 @@ footer{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:
 <header>
 <div class="eyebrow">Translation session · Subject: Dean</div>
 <h1>Dean's taste, in ink</h1>
-<div class="bar">
-<button class="btn" id="upd" type="button" aria-expanded="false" aria-controls="panel">Update from Letterboxd</button>
-<span class="meta">Ratings through <span id="thru">—</span><span id="saved"></span></span>
-</div>
-<p class="msg" id="msg" aria-live="polite"></p>
-<section class="panel" id="panel" hidden aria-label="Update from Letterboxd">
-<ol>
-<li><a href="https://letterboxd.com/absolutedeanius/rss/" target="_blank" rel="noopener" id="feedlink">Open your Letterboxd feed</a> (opens in a new tab).</li>
-<li>On that page, select everything and copy: <kbd>⌘A</kbd> <kbd>⌘C</kbd> (or <kbd>Ctrl A</kbd> <kbd>Ctrl C</kbd>).</li>
-<li>Come back here and press <kbd>⌘V</kbd> anywhere on this page. Everything updates and saves by itself.</li>
-</ol>
-<div class="drop" id="drop">
-<textarea id="paste" rows="1" placeholder="Or paste into this box on a phone" aria-label="Paste your Letterboxd feed"></textarea>
-<label class="btn ghost file">Open a saved feed file<input type="file" id="file" accept=".xml,.rss,.txt,text/xml,application/xml"></label>
-</div>
-<button class="btn ghost" id="close" type="button" style="align-self:flex-start">Close</button>
-</section>
+<div class="bar"><span class="meta">Updated <span id="upd">—</span></span></div>
 </header>
 
 <div class="glass" id="logogram">
@@ -410,9 +384,6 @@ function render(){
   $('k-avg').textContent=R.avg.toFixed(2);
   $('k-five').textContent=R.five;
   $('k-rev').textContent=R.reviews;
-  $('thru').textContent=fmtDate(R.latest);
-  const last=[...entries.values()].reduce((m,e)=>e.savedAt>m?e.savedAt:m,'');
-  $('saved').textContent=last?' · last updated '+fmtDate(last.slice(0,10)):'';
   const max=Math.max(1,...R.hist.map(h=>h.c));
   $('cols').innerHTML='<div class="nz"><b>neutral</b></div>'+R.hist.map(h=>'<div class="col'+(h.s>=3.5?' hi':'')+'" data-f="rating:'+h.s+'" tabindex="0" role="button" data-tip="'+h.c+' films at '+stars(h.s)+'"><span>'+h.c+'</span><i style="height:'+(h.c/max*170).toFixed(0)+'px"></i></div>').join('');
   const x=r=>((r-0.5)/4.5*100).toFixed(2)+'%';
@@ -453,69 +424,12 @@ document.addEventListener('pointerover',e=>{if(e.target.closest&&e.target.closes
 document.addEventListener('focusin',e=>showTip(e.target));
 document.addEventListener('scroll',()=>{tip.hidden=true},{passive:true});
 
-/* update flow */
-const msg=(t,k)=>{const m=$('msg');m.textContent=t;m.className='msg'+(k?' '+k:'')};
-const panel=$('panel'),upd=$('upd');
-const openPanel=o=>{panel.hidden=!o;upd.setAttribute('aria-expanded',String(o))};
-upd.addEventListener('click',()=>openPanel(panel.hidden));
-$('close').addEventListener('click',()=>openPanel(false));
-const same=(a,b)=>a&&a.rating===b.rating&&a.desc===b.desc&&a.watched===b.watched&&a.rewatch===b.rewatch;
-
-async function ingest(text){
-  if(busy)return;
-  const got=parseFeed(text);
-  if(!got.length){msg("That didn't look like your Letterboxd feed. Open the feed link, select everything, copy it, and paste again.",'bad');return}
-  busy=true;msg('Reading '+got.length+' feed entries…');
-  const before=compute(BASE,[...entries.values()]);
-  const oldFilms=new Map(before.films.map(f=>[fkey(f.t,f.y),f.r]));
-  const fresh=got.filter(e=>!same(entries.get(e.id),e));
-  const now=new Date().toISOString();
-  let saved=true;
-  if(fresh.length){
-    if(db){
-      try{for(let i=0;i<fresh.length;i+=5)await Promise.all(fresh.slice(i,i+5).map(e=>db.collection('feed').doc(e.id).set({...e,savedAt:now})));}
-      catch(err){saved=false}
-    }else saved=false;
-    for(const e of fresh)entries.set(e.id,{...e,savedAt:now});
-  }
-  const after=render();
-  let added=0,changed=0;
-  for(const f of after.films){const k=fkey(f.t,f.y);if(!oldFilms.has(k))added++;else if(oldFilms.get(k)!==f.r)changed++}
-  const rev=after.reviews-before.reviews;
-  const parts=[added+(added===1?' new film':' new films'),changed+(changed===1?' rating change':' rating changes'),rev+(rev===1?' new review':' new reviews')];
-  const oldest=got.reduce((m,e)=>e.pub<m?e.pub:m,'9999');
-  const gap=oldest>before.latest?' Some entries may be missing: more than 50 logs since the last update. A full Letterboxd export would fill the gap.':'';
-  if(!fresh.length)msg('Already up to date. All '+got.length+' feed entries were here.'+gap,gap?'bad':'ok');
-  else msg('Updated: '+parts.join(', ')+'.'+(saved?'':' Shown until you close the page; the site adds new entries on its own each morning.')+gap,saved&&!gap?'ok':'bad');
-  $('paste').value='';busy=false;
-  if(fresh.length&&saved)openPanel(false);
-}
-document.addEventListener('paste',e=>{
-  const t=e.clipboardData&&e.clipboardData.getData('text/plain');
-  if(t&&(/<item[\s>]/.test(t)||/letterboxd:filmTitle/.test(t))){e.preventDefault();ingest(t)}
-});
-$('paste').addEventListener('input',e=>{const t=e.target.value;if(/<\/item>/.test(t))ingest(t)});
-const readFile=f=>f&&f.text().then(ingest);
-$('file').addEventListener('change',e=>readFile(e.target.files[0]));
-const drop=$('drop');
-drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
-drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
-drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const f=e.dataTransfer.files[0];if(f)readFile(f);else ingest(e.dataTransfer.getData('text/plain'))});
-
 render();
 
-/* saved feed entries */
-(async()=>{
-  try{db=await claude.use('db')}catch(e){db=null}
-  if(!db)return;
-  const timer=setTimeout(()=>{if(!entries.size)$('saved').textContent=' · saved updates not reachable yet'},10000);
-  db.collection('feed').onSnapshot(snap=>{
-    if(!snap.metadata.fromCache)clearTimeout(timer);
-    const m=new Map();
-    for(const d of snap.docs){const v=d.data();if(v&&v.title)m.set(d.id,{...v,year:Number(v.year)||0,rating:v.rating===null||v.rating===undefined?null:Number(v.rating)})}
-    if(!busy){entries=m;render()}
-  },()=>{clearTimeout(timer);$('saved').textContent=' · saved updates unavailable'});
-})();
+/* last update: the newest successful daily run, else the newest rating */
+$('upd').textContent=fmtDate(lastR.latest);
+fetch('https://api.github.com/repos/deanpenner/Film-Tracker/actions/workflows/update.yml/runs?status=success&per_page=1')
+  .then(r=>r.ok?r.json():null).then(j=>{const r=j&&j.workflow_runs&&j.workflow_runs[0];if(r&&r.updated_at)$('upd').textContent=new Date(r.updated_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}).catch(()=>{});
 }
 </script>
 <script>
